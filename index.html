@@ -1188,6 +1188,50 @@
     .kpi-monthly .kpi-bar-fill { background: #f8ee42; }
     .kpi-pending .kpi-bar-fill { background: #bd89ff; }
     .kpi-overdue .kpi-bar-fill { background: #ff718e; }
+
+    .proyeccion-panel { overflow: visible; }
+    .proyeccion-panel > summary { border-radius: inherit; gap: 12px; }
+    .proyeccion-panel > summary::-webkit-details-marker { display: none; }
+    .proyeccion-panel[open] > summary { border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+    .proyeccion-panel[open] .panel-icon { transform: rotate(180deg); }
+    .proyeccion-titulo strong, .proyeccion-titulo small { display: block; }
+    .proyeccion-titulo strong { font-size: 15px; color: var(--text); }
+    .proyeccion-titulo small { margin-top: 3px; color: var(--text-2); font-size: 12px; }
+    .proyeccion-cuerpo { padding: clamp(14px, 3vw, 24px); }
+    .proyeccion-filtro { display: grid; gap: 5px; max-width: 300px; margin-bottom: 14px; }
+    .proyeccion-filtro label { color: var(--text-2); font-size: 12px; font-weight: 700; }
+    .proyeccion-meses, .proyeccion-otros { display: grid; gap: 8px; }
+    .proyeccion-meses { grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); }
+    .proyeccion-otros { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
+    .proyeccion-otros:empty { display: none; }
+    .proyeccion-periodo {
+      display: grid; gap: 5px; min-width: 0; padding: 10px; text-align: left; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+      background: var(--surface-2); font: inherit; font-variant-numeric: tabular-nums;
+    }
+    .proyeccion-periodo:hover { border-color: var(--border-2); }
+    .proyeccion-periodo[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+    .proyeccion-periodo:focus-visible, .proyeccion-panel > summary:focus-visible, .proyeccion-lista:focus-visible {
+      outline: 2px solid var(--brand); outline-offset: 2px;
+    }
+    .proyeccion-periodo span { color: var(--text-2); font-size: 12px; }
+    .proyeccion-periodo span::first-letter { text-transform: uppercase; }
+    .proyeccion-periodo strong { font-size: 15px; overflow-wrap: anywhere; }
+    .proyeccion-barra { height: 4px; background: var(--border); border-radius: 99px; }
+    .proyeccion-barra i { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+    .proyeccion-fila-meta, .proyeccion-ayuda { font-size: 12px; color: var(--text-2); }
+    .proyeccion-ayuda { margin: 10px 0 0; }
+    .proyeccion-resultado { margin: 16px 0 6px; font-size: 13px; font-weight: 700; color: var(--text); }
+    .proyeccion-resultado::first-letter { text-transform: uppercase; }
+    .proyeccion-lista { max-height: 290px; overflow-y: auto; margin: 0; padding: 0 8px 0 0; list-style: none; }
+    .proyeccion-lista:empty { display: none; }
+    .proyeccion-fila {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
+      gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--border);
+      font-size: 13px; overflow-wrap: anywhere;
+    }
+    .proyeccion-fila-meta { grid-column: 1; }
+    .proyeccion-fila-monto { grid-column: 2; grid-row: 1 / 3; text-align: right; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -1363,6 +1407,27 @@
         <div class="agenda-list" id="agendaList" aria-live="polite"></div>
       </aside>
     </section>
+
+    <details class="panel proyeccion-panel" id="proyeccionPanel">
+      <summary class="panel-header">
+        <span class="proyeccion-titulo">
+          <strong>Proyección de cuotas</strong>
+          <small>Revisa este mes y los cinco siguientes.</small>
+        </span>
+        <span class="panel-icon" aria-hidden="true">▼</span>
+      </summary>
+      <div class="proyeccion-cuerpo">
+        <div class="proyeccion-filtro field">
+          <label for="proyeccionPersona">Persona</label>
+          <select id="proyeccionPersona"><option value="">Todas las personas</option></select>
+        </div>
+        <div class="proyeccion-meses" id="proyeccionMeses" role="group" aria-label="Vencimientos por mes"></div>
+        <div class="proyeccion-otros" id="proyeccionOtros"></div>
+        <p class="proyeccion-ayuda">Los meses muestran cuotas aún por vencer. Las ya vencidas se agrupan en Atrasadas.</p>
+        <p class="proyeccion-resultado" id="proyeccionResultado" role="status"></p>
+        <ul class="proyeccion-lista" id="proyeccionLista" aria-labelledby="proyeccionResultado"></ul>
+      </div>
+    </details>
 
     <!-- Add item form -->
     <div class="panel" id="formPanel">
@@ -1546,8 +1611,8 @@
 <script type="module">
   import {
     calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
-    filtrarItems, proximosHitosCiclo, resumirTarjeta
-  } from "./logic.mjs";
+    filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
+  } from "./logic.mjs?v=26";
   import { generarPdfGeneral, generarPdfPersona } from "./pdf-export.mjs";
   import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs";
   import { crearControlGuardado } from "./ui-guardado.mjs";
@@ -2349,6 +2414,112 @@
     }
   }
 
+  // ── Proyección de cuotas ──
+  const proyeccionPanel = document.getElementById("proyeccionPanel");
+  const proyeccionPersona = document.getElementById("proyeccionPersona");
+  const proyeccionMeses = document.getElementById("proyeccionMeses");
+  const proyeccionOtros = document.getElementById("proyeccionOtros");
+  const proyeccionResultado = document.getElementById("proyeccionResultado");
+  const proyeccionLista = document.getElementById("proyeccionLista");
+  const formatoMesProyectado = new Intl.DateTimeFormat("es-CL", { month: "short", year: "numeric" });
+  const TITULOS_PROYECCION = { atrasadas: "Atrasadas", posteriores: "Meses posteriores", "sin-fecha": "Sin fecha" };
+  let periodoProyeccion = "";
+
+  function tituloPeriodo(periodo) {
+    return periodo.mes ? formatoMesProyectado.format(periodo.mes) : TITULOS_PROYECCION[periodo.id];
+  }
+
+  function crearFilaProyectada(compra) {
+    const { item, primeraCuota, vencimiento, cuotas, monto } = compra;
+    const fila = document.createElement("li");
+    fila.className = "proyeccion-fila";
+    const nombre = document.createElement("strong");
+    nombre.textContent = item.item;
+    const meta = document.createElement("span");
+    meta.className = "proyeccion-fila-meta";
+    const cuotasTexto = cuotas > 1 ? `${cuotas} cuotas`
+      : item.pagoUnico ? "Pago único" : `Cuota ${primeraCuota}/${item.totales}`;
+    const fechaTexto = vencimiento ? ` · ${cuotas > 1 ? "desde " : ""}${fmtFechaCorta(vencimiento)}` : "";
+    meta.textContent = `${item.persona} · ${cuotasTexto}${fechaTexto}`;
+    const importe = document.createElement("strong");
+    importe.className = "proyeccion-fila-monto";
+    importe.textContent = `$${fmt(monto)}`;
+    fila.append(nombre, meta, importe);
+    return fila;
+  }
+
+  function mostrarPeriodoProyectado(periodo) {
+    periodoProyeccion = periodo.id;
+    proyeccionPanel.querySelectorAll(".proyeccion-periodo").forEach(boton => {
+      boton.setAttribute("aria-pressed", String(boton.dataset.periodo === periodo.id));
+    });
+    const conteo = periodo.cuotas === 1 ? "1 cuota" : `${periodo.cuotas} cuotas`;
+    proyeccionResultado.textContent = `${tituloPeriodo(periodo)} · ${conteo} · $${fmt(periodo.monto)}`;
+    proyeccionLista.replaceChildren(...periodo.compras.map(crearFilaProyectada));
+    if (periodo.compras.length) proyeccionLista.tabIndex = 0;
+    else proyeccionLista.removeAttribute("tabindex");
+    proyeccionLista.scrollTop = 0;
+  }
+
+  function crearBotonProyectado(periodo, maximo) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "proyeccion-periodo";
+    boton.dataset.periodo = periodo.id;
+    boton.setAttribute("aria-controls", "proyeccionLista");
+    const titulo = document.createElement("span");
+    titulo.textContent = tituloPeriodo(periodo);
+    const monto = document.createElement("strong");
+    monto.textContent = `$${fmt(periodo.monto)}`;
+    boton.append(titulo, monto);
+    if (periodo.mes) {
+      const barra = document.createElement("span");
+      barra.className = "proyeccion-barra";
+      barra.setAttribute("aria-hidden", "true");
+      const relleno = document.createElement("i");
+      relleno.style.width = `${maximo ? periodo.monto / maximo * 100 : 0}%`;
+      barra.append(relleno);
+      boton.append(barra);
+    }
+    boton.addEventListener("click", () => mostrarPeriodoProyectado(periodo));
+    return boton;
+  }
+
+  function renderProyeccion(dataTarjeta = itemsTarjeta()) {
+    if (!proyeccionPanel.open) return;
+    const nombres = [...new Set(dataTarjeta.filter(item => item.total > 0).map(item => item.persona))];
+    nombres.sort((a, b) => a.localeCompare(b, "es-CL"));
+    const filtro = proyeccionPersona.value;
+    const opciones = Array.from(proyeccionPersona.options).slice(1).map(opcion => opcion.value);
+    if (nombres.length !== opciones.length || nombres.some((nombre, indice) => nombre !== opciones[indice])) {
+      proyeccionPersona.length = 1;
+      nombres.forEach(nombre => proyeccionPersona.add(new Option(nombre, nombre)));
+      proyeccionPersona.value = nombres.includes(filtro) ? filtro : "";
+    }
+    const persona = proyeccionPersona.value;
+    const compras = persona ? dataTarjeta.filter(item => item.persona === persona) : dataTarjeta;
+    const { meses, atrasadas, posteriores, sinFecha } = proyectarCuotas(compras, hoyLocal(), vencimientoCuota);
+    const maximo = Math.max(...meses.map(periodo => periodo.monto));
+    const otros = [atrasadas, posteriores, sinFecha].filter(periodo => periodo.cuotas);
+    proyeccionMeses.replaceChildren(...meses.map(periodo => crearBotonProyectado(periodo, maximo)));
+    proyeccionOtros.replaceChildren(...otros.map(periodo => crearBotonProyectado(periodo, maximo)));
+    mostrarPeriodoProyectado([...meses, ...otros].find(periodo => periodo.id === periodoProyeccion) || meses[0]);
+  }
+
+  function limpiarProyeccion() {
+    proyeccionPanel.open = false;
+    proyeccionPersona.length = 1;
+    proyeccionPersona.value = "";
+    proyeccionMeses.replaceChildren();
+    proyeccionOtros.replaceChildren();
+    proyeccionLista.replaceChildren();
+    proyeccionResultado.textContent = "";
+    periodoProyeccion = "";
+  }
+
+  proyeccionPanel.addEventListener("toggle", () => renderProyeccion());
+  proyeccionPersona.addEventListener("change", () => renderProyeccion());
+
   async function copiarResumen() {
     if (!requireLogin()) return;
     const list = items.filter(it => it.tarjeta === tarjetaActiva);
@@ -2735,6 +2906,7 @@
       : `${compromisosActivos} compromiso${compromisosActivos !== 1 ? "s" : ""} activo${compromisosActivos !== 1 ? "s" : ""} · incluye atrasos`;
 
     renderPanelOperativo(dataTarjeta, resumen);
+    renderProyeccion(dataTarjeta);
 
     items.forEach(it => {
       const k = it.tarjeta || "Sin tarjeta";
@@ -3428,6 +3600,7 @@
   onAuthStateChanged(auth, async user => {
     bandejaCompras.detener();
     document.querySelector(".plan-dialog")?.close();
+    limpiarProyeccion();
     limpiarFormularioCompra();
     controlGuardado.iniciar(user?.uid || null);
     currentUser = user;

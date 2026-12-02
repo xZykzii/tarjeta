@@ -18,7 +18,7 @@ test("las referencias getElementById apuntan a elementos existentes", () => {
 });
 
 test("todos los recursos locales precargados existen", () => {
-  const rutas = [...sw.matchAll(/"\.\/([^"?]+)"/g)].map((match) => match[1] || "index.html");
+  const rutas = [...sw.matchAll(/"\.\/([^"?]+)(?:\?[^"]*)?"/g)].map((match) => match[1] || "index.html");
   const ausentes = rutas
     .filter((ruta) => ruta && ruta !== "")
     .filter((ruta) => !existsSync(new URL(`../${ruta}`, import.meta.url)));
@@ -37,5 +37,8 @@ test("la exportación ofrece PDF personal, PDF general y conserva el backup", ()
   assert.match(html, /id="export-backup-btn"/);
   assert.match(html, /crearReportePersona\(items, persona, estadoPago, pagadoDe\)/);
   assert.match(html, /crearReporteGeneral\(items, estadoPago, pagadoDe\)/);
-  assert.match(sw, /const CACHE_NAME = "cuotas-v24"/);
+  const version = sw.match(/const CACHE_NAME = "cuotas-v(\d+)"/)?.[1];
+  assert.ok(version);
+  assert.ok(html.includes(`from "./logic.mjs?v=${version}"`));
+  assert.ok(sw.includes(`"./logic.mjs?v=${version}"`));
 });

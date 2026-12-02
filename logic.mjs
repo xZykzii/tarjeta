@@ -1,6 +1,6 @@
 import {
   totalContratoDe, proximaCuotaNumero, importeCuota, restanteCuotaDe,
-  montoExigibleHasta, resumenImportesCompra
+  montoExigibleHasta, resumenImportesCompra, importesDeCompra, abonoDeCompra
 } from "./cuotas-item.mjs";
 
 export function proximaFechaDia(hoy, dia) {
@@ -28,6 +28,60 @@ export function crearAgenda(items, estadoDe, limite = 3) {
       return aAtrasado - bAtrasado || a.estado.venc - b.estado.venc;
     })
     .slice(0, limite);
+}
+
+export const MESES_PROYECCION = 6;
+
+function periodoProyectado(id, mes = null) {
+  return { id, mes, monto: 0, cuotas: 0, compras: [] };
+}
+
+function mesRelativo(fecha, base) {
+  return (fecha.getFullYear() - base.getFullYear()) * 12 + fecha.getMonth() - base.getMonth();
+}
+
+function distribuirCompra(item, vencimientoDe, elegirPeriodo) {
+  const importes = importesDeCompra(item);
+  const comprasPorPeriodo = new Map();
+  let abono = abonoDeCompra(item);
+  for (let indice = Number(item.pagadas) || 0; indice < importes.length; indice++) {
+    if (importes[indice] <= 0) continue;
+    const vencimiento = vencimientoDe(item.fechaCompra, indice + 1);
+    const fecha = vencimiento instanceof Date && Number.isFinite(vencimiento.getTime()) ? vencimiento : null;
+    const periodo = elegirPeriodo(fecha);
+    const monto = importes[indice] - abono;
+    const compra = comprasPorPeriodo.get(periodo) || {
+      item, primeraCuota: indice + 1, vencimiento: fecha, cuotas: 0, monto: 0
+    };
+    compra.cuotas++;
+    compra.monto += monto;
+    periodo.cuotas++;
+    periodo.monto += monto;
+    comprasPorPeriodo.set(periodo, compra);
+    abono = 0;
+  }
+  comprasPorPeriodo.forEach((compra, periodo) => periodo.compras.push(compra));
+}
+
+export function proyectarCuotas(items, hoy, vencimientoDe) {
+  const meses = Array.from({ length: MESES_PROYECCION }, (_, indice) => (
+    periodoProyectado(`mes-${indice}`, new Date(hoy.getFullYear(), hoy.getMonth() + indice, 1))
+  ));
+  const atrasadas = periodoProyectado("atrasadas");
+  const posteriores = periodoProyectado("posteriores");
+  const sinFecha = periodoProyectado("sin-fecha");
+  const inicioDelDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const elegirPeriodo = (fecha) => {
+    if (!fecha) return sinFecha;
+    if (fecha < inicioDelDia) return atrasadas;
+    return meses[mesRelativo(fecha, inicioDelDia)] || posteriores;
+  };
+
+  items.forEach(item => distribuirCompra(item, vencimientoDe, elegirPeriodo));
+  [atrasadas, ...meses, posteriores].forEach(periodo => {
+    periodo.compras.sort((a, b) => a.vencimiento - b.vencimiento);
+  });
+  return { meses, atrasadas, posteriores, sinFecha };
 }
 
 export function filtrarItems(items, texto, estado, estadoDe) {

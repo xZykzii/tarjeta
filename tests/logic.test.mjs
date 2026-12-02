@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
-  filtrarItems, proximosHitosCiclo, resumirTarjeta
+  filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
 } from "../logic.mjs";
+import { crearPlanCuotas } from "../planes-cuotas.mjs";
 
 function vencimientoMensual(fechaCompra, numero) {
   const compra = new Date(`${fechaCompra}T00:00:00`);
@@ -129,4 +130,44 @@ test("el reporte general conserva personas, tarjetas y totales", () => {
   assert.equal(reporte.resumen.pendiente, 36000);
   assert.equal(reporte.filas[0].tarjeta, "Visa");
   assert.equal(reporte.filas[1].persona, "Luis");
+});
+
+test("la proyección conserva el total y agrupa vencidas, seis meses, posteriores y sin fecha", () => {
+  const vieja = { fechaCompra: "2026-09-16", monto: 1000, pagadas: 1, totales: 9, abonado: 250 };
+  const sinFecha = { ...vieja, fechaCompra: null, totales: 2 };
+  const pagada = { ...vieja, totales: 1 };
+  const proyeccion = proyectarCuotas([vieja, sinFecha, pagada], new Date(2026, 11, 26), vencimientoMensual);
+  const { meses, atrasadas, posteriores, sinFecha: sinProgramar } = proyeccion;
+
+  assert.deepEqual(meses.map(periodo => periodo.monto), [0, 1000, 1000, 1000, 1000, 1000]);
+  assert.equal(meses[1].mes.getFullYear(), 2027);
+  assert.equal(atrasadas.monto, 1750);
+  assert.equal(atrasadas.cuotas, 2);
+  assert.equal(atrasadas.compras.length, 1);
+  assert.equal(atrasadas.compras[0].primeraCuota, 2);
+  assert.equal(posteriores.monto, 1000);
+  assert.equal(sinProgramar.monto, 750);
+  assert.equal([...meses, atrasadas, posteriores, sinProgramar].reduce((suma, periodo) => suma + periodo.monto, 0), 8500);
+  assert.equal(vieja.abonado, 250);
+  assert.equal(vieja.pagadas, 1);
+});
+
+test("la proyección conserva el día de pago y los importes asignados a cada persona", () => {
+  const planCuotas = crearPlanCuotas({ modalidad: "personalizadas", montoOriginal: 100, numeroCuotas: 3, cuotas: [30, 40, 50] });
+  const compra = {
+    fechaCompra: "2026-12-09", monto: 30, pagadas: 0, totales: 3, abonado: 5,
+    planCuotas, cuotasAsignadas: [0, 15, 20], compraGrupoId: "grupo"
+  };
+  const otra = { ...compra, cuotasAsignadas: [30, 25, 30], abonado: 0 };
+  const hoy = new Date(2026, 11, 25, 16);
+  const { meses, atrasadas } = proyectarCuotas([compra, otra], hoy, vencimientoMensual);
+
+  assert.equal(atrasadas.monto, 0);
+  assert.deepEqual(meses.map(periodo => periodo.monto), [30, 35, 50, 0, 0, 0]);
+  assert.equal(meses[0].cuotas, 1);
+  assert.equal(meses[1].compras[0].monto, 10);
+  assert.equal(meses[1].compras[0].primeraCuota, 2);
+  const despues = proyectarCuotas([compra, otra], new Date(2026, 11, 26), vencimientoMensual);
+  assert.equal(despues.atrasadas.monto, 30);
+  assert.equal(despues.meses[0].monto, 0);
 });
