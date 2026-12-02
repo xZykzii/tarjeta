@@ -42,12 +42,16 @@ fijadas usadas por las pruebas. Comprueba el lockfile y consulta `npm audit`.
 Una respuesta inválida, fallo de red, aviso nuevo, gravedad aumentada o traslado
 de deuda conocida a una dependencia de producción bloquea la comprobación.
 
-Persisten dos avisos que generan cinco entradas transitivas de herramientas:
+Desde el 2026-12-02 queda un aviso con tres entradas de herramientas:
 
 | Aviso | Paquetes revisados | Límite |
 | --- | --- | --- |
-| [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) | braces, chokidar, firebase-tools | Alta |
-| [GHSA-8988-4f7v-96qf](https://github.com/advisories/GHSA-8988-4f7v-96qf) | OpenTelemetry, PubSub, firebase-tools | Moderada en el aviso; CLI puede acumular ambos |
+| [GHSA-8988-4f7v-96qf](https://github.com/advisories/GHSA-8988-4f7v-96qf) | OpenTelemetry, PubSub, firebase-tools | Moderada |
+
+Firebase CLI 15.37.0 elimina la cadena de `braces`; se retira su excepción.
+El lockfile actualiza dependencias transitivas, con versiones seguras fijadas
+para las ramas de `glob` 10 y `tar` 7 que aún solicita la herramienta. No se
+cambian el SDK web, jsPDF, las reglas ni la configuración de producción.
 
 Las excepciones son por URL exacta, paquete, gravedad y alcance de desarrollo;
 no autorizan todos los avisos futuros de esos paquetes. Cada ejecución imprime

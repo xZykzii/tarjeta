@@ -232,23 +232,31 @@ test("sin avisos npm no se inventa deuda ni se oculta un error de red", () => {
   assert.throws(() => analizarAuditoria({}, datos.lock), /válida/);
 });
 
-test("los dos avisos conocidos se conservan visibles incluso cuando confluyen en CLI", () => {
+const entradaTelemetria = (severity = "moderate", via = [{ url: TELEMETRY, severity }]) =>
+  entrada("@opentelemetry/core", via, severity);
+
+test("la deuda conocida de OpenTelemetry permanece visible en toda la cadena del CLI", () => {
   const datos = fixture({
-    braces: entrada("braces", [{ url: BRACES, severity: "high" }]),
-    chokidar: entrada("chokidar", ["braces"]),
-    "@opentelemetry/core": entrada("@opentelemetry/core", [{ url: TELEMETRY, severity: "moderate" }], "moderate"),
+    "@opentelemetry/core": entradaTelemetria(),
     "@google-cloud/pubsub": entrada("@google-cloud/pubsub", ["@opentelemetry/core"], "moderate"),
-    "firebase-tools": entrada("firebase-tools", ["chokidar", "@google-cloud/pubsub"])
+    "firebase-tools": entrada("firebase-tools", ["@google-cloud/pubsub"], "moderate")
   });
   const resultado = analizar(datos);
-  assert.equal(resultado.conocidas.length, 5);
+  assert.equal(resultado.conocidas.length, 3);
   assert.equal(resultado.nuevas.length, 0);
-  assert.deepEqual(resultado.conocidas.at(-1).avisos, [BRACES, TELEMETRY]);
+  assert.deepEqual(resultado.conocidas.at(-1).avisos, [TELEMETRY]);
+});
+
+test("una excepción retirada bloquea el aviso si reaparece", () => {
+  const datos = fixture({ braces: entrada("braces", [{ url: BRACES, severity: "high" }]) });
+  assert.equal(analizar(datos).nuevas.length, 1);
+  assert.equal(analizar(datos).conocidas.length, 0);
 });
 
 test("un aviso nuevo en el mismo paquete conocido bloquea la comprobación", () => {
-  const datos = fixture({ braces: entrada("braces", [
-    { url: BRACES, severity: "high" }, { url: "https://github.com/advisories/GHSA-nuevo", severity: "low" }
+  const datos = fixture({ "@opentelemetry/core": entradaTelemetria("moderate", [
+    { url: TELEMETRY, severity: "moderate" },
+    { url: "https://github.com/advisories/GHSA-nuevo", severity: "low" }
   ]) });
   const resultado = analizar(datos);
   assert.equal(resultado.nuevas.length, 1);
@@ -257,17 +265,17 @@ test("un aviso nuevo en el mismo paquete conocido bloquea la comprobación", () 
 
 test("una gravedad agravada no se ampara en la excepción previa", () => {
   for (const isDirecta of [true, false]) {
-    const aviso = { url: BRACES, severity: isDirecta ? "critical" : "high" };
-    const datos = fixture({ braces: entrada("braces", [aviso], "critical") });
+    const aviso = { url: TELEMETRY, severity: isDirecta ? "high" : "moderate" };
+    const datos = fixture({ "@opentelemetry/core": entradaTelemetria(isDirecta ? "moderate" : "high", [aviso]) });
     assert.equal(analizar(datos).nuevas.length, 1);
   }
 });
 
 test("mover deuda conocida a dependencias de producción o a otro paquete no queda permitido", () => {
-  const datos = fixture({ braces: entrada("braces", [{ url: BRACES, severity: "high" }]) });
-  datos.lock.packages["node_modules/braces"].dev = false;
+  const datos = fixture({ "@opentelemetry/core": entradaTelemetria() });
+  datos.lock.packages["node_modules/@opentelemetry/core"].dev = false;
   assert.equal(analizar(datos).nuevas.length, 1);
-  const otro = fixture({ "paquete-nuevo": entrada("paquete-nuevo", [{ url: BRACES, severity: "high" }]) });
+  const otro = fixture({ "paquete-nuevo": entrada("paquete-nuevo", [{ url: TELEMETRY, severity: "moderate" }], "moderate") });
   assert.equal(analizar(otro).nuevas.length, 1);
 });
 

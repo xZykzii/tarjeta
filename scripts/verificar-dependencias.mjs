@@ -16,9 +16,6 @@ const MODULOS_WEB = new Set(["firebase-app.js", "firebase-auth.js", "firebase-fi
 // Son deuda abierta de herramientas; no declarar audit limpio al aceptarlas.
 // Esta comprobación tampoco sustituye las pruebas Android ni las reglas.
 const CONOCIDOS = new Map([
-  ["https://github.com/advisories/GHSA-vfj7-8cjw-p6xm", {
-    gravedad: "high", paquetes: new Set(["braces", "chokidar", "firebase-tools"])
-  }],
   ["https://github.com/advisories/GHSA-8988-4f7v-96qf", {
     gravedad: "moderate", paquetes: new Set(["@opentelemetry/core", "@google-cloud/pubsub", "firebase-tools"])
   }]
