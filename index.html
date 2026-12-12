@@ -18,7 +18,7 @@
   <meta name="color-scheme" content="dark light" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./compras.css" />
-  <meta name="theme-color" content="#080f36" />
+  <meta name="theme-color" content="#20221e" />
   <script>
     if ("serviceWorker" in navigator) {
       // Si ya había un service worker mandando, al entrar uno nuevo se recarga
@@ -52,82 +52,88 @@
       --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Paleta neutra: gris puro, sin tinte azul. El negro manda en oscuro y el
-       header se mantiene negro en ambos temas para que la marca sea la misma. */
     [data-theme="light"] {
-      --bg:           #f4f4f5;
-      --surface:      #ffffff;
-      --surface-2:    #fafafa;
-      --surface-3:    #f1f1f3;
-      --border:       #e4e4e7;
-      --border-2:     #d0d0d6;
-      --text:         #101012;
-      --text-2:       #5b5b66;
-      --text-3:       #676c69;
-      --accent:       #242d00;
-      --accent-hover: #101500;
-      --accent-soft:  rgba(123,156,0,0.12);
-      --brand:        #627d00;
-      --brand-ink:    #ffffff;
-      --brand-soft:   rgba(123,156,0,0.12);
-      --success:      #157f3d;
-      --success-soft: rgba(21,127,61,0.09);
-      --success-text: #106931;
-      --warning:      #9a6200;
-      --warning-soft: rgba(154,98,0,0.1);
-      --warning-text: #7d5000;
-      --danger:       #c2261f;
-      --danger-soft:  rgba(194,38,31,0.09);
-      --danger-text:  #9e1e18;
-      --header-bg:    #0a0a0b;
-      --header-text:  #fafafa;
-      --header-muted: #a1a1aa;
-      --kpi-bg:       #ffffff;
-      --shadow-card:  0 1px 2px rgba(0,0,0,0.05), 0 4px 14px rgba(0,0,0,0.05);
-      --shadow-hover: 0 2px 6px rgba(0,0,0,0.08), 0 10px 28px rgba(0,0,0,0.08);
-      --tab-active-bg: #242d00;
-      --tab-active-text: #ffffff;
-      --glow: rgba(93,119,0,0.22);
-      --hero-glow: rgba(114,145,0,0.09);
-      --grid-line: rgba(16,16,18,0.045);
+      color-scheme: light;
+      --bg: #e8e9e3;
+      --surface: #f7f7f1;
+      --surface-2: #eeefe8;
+      --surface-3: #dee1d5;
+      --border: #c5c9bc;
+      --border-2: #9caa91;
+      --text: #23271f;
+      --text-2: #4a5245;
+      --text-3: #5a6256;
+      --accent: #425714;
+      --accent-hover: #324610;
+      --accent-soft: #526c1e19;
+      --brand: #4c621b;
+      --brand-ink: #f8f9f0;
+      --brand-soft: #526c1e14;
+      --success: #496e48;
+      --success-soft: #496e481a;
+      --success-text: #305430;
+      --warning: #8b5924;
+      --warning-soft: #8b59241a;
+      --warning-text: #6d451d;
+      --warning-ink: #fff6eb;
+      --danger: #9f3a2f;
+      --danger-soft: #9f3a2f16;
+      --danger-text: #8d2d23;
+      --danger-ink: #fff6eb;
+      --header-bg: #20221e;
+      --header-text: #f2f2e9;
+      --header-muted: #c8cbbd;
+      --kpi-bg: #f7f7f1;
+      --shadow-card: 0 2px 6px #19281812;
+      --shadow-hover: 0 10px 22px #19281824;
+      --neutral-meter: #717c69;
+      --tab-active-bg: #425714;
+      --tab-active-text: #f8f9f0;
+      --glow: #4c621b33;
+      --hero-glow: #a7b68f35;
+      --grid-line: #3843310c;
     }
 
     [data-theme="dark"] {
-      --bg:           #090a0a;
-      --surface:      #111313;
-      --surface-2:    #181a1a;
-      --surface-3:    #202323;
-      --border:       #292c2c;
-      --border-2:     #35353b;
-      --text:         #f4f4f5;
-      --text-2:       #b0b6b3;
-      --text-3:       #939b97;
-      --accent:       #d7ff4b;
-      --accent-hover: #c5ef38;
-      --accent-soft:  rgba(215,255,75,0.11);
-      --brand:        #d7ff4b;
-      --brand-ink:    #0a0d00;
-      --brand-soft:   rgba(215,255,75,0.11);
-      --success:      #3fb950;
-      --success-soft: rgba(63,185,80,0.13);
-      --success-text: #6cd67c;
-      --warning:      #d29922;
-      --warning-soft: rgba(210,153,34,0.14);
-      --warning-text: #e3b341;
-      --danger:       #f04438;
-      --danger-soft:  rgba(240,68,56,0.13);
-      --danger-text:  #ff8b84;
-      --header-bg:    #000000;
-      --header-text:  #fafafa;
-      --header-muted: #8f8f99;
-      --kpi-bg:       #111313;
-      --shadow-card:  none;
-      --shadow-hover: 0 2px 8px rgba(0,0,0,0.7), 0 12px 32px rgba(0,0,0,0.55);
-      --tab-active-bg: #d7ff4b;
-      --tab-active-text: #000000;
-      --glow: rgba(215,255,75,0.2);
-      --hero-glow: rgba(215,255,75,0.07);
-      --grid-line: rgba(255,255,255,0.026);
+      color-scheme: dark;
+      --bg: #252723;
+      --surface: #2d2f2a;
+      --surface-2: #363932;
+      --surface-3: #40443b;
+      --border: #484d42;
+      --border-2: #727a68;
+      --text: #f2f2e9;
+      --text-2: #d7dbc9;
+      --text-3: #bfc6b6;
+      --accent: #c9f638;
+      --accent-hover: #d9ff67;
+      --accent-soft: #c9f63823;
+      --brand: #c9f638;
+      --brand-ink: #19200e;
+      --brand-soft: #c9f63816;
+      --success: #90ba79;
+      --success-soft: #90ba7921;
+      --success-text: #c0e4a9;
+      --warning: #edb866;
+      --warning-soft: #edb86621;
+      --warning-text: #efc98e;
+      --warning-ink: #24190e;
+      --danger: #e78267;
+      --danger-soft: #e782671f;
+      --danger-text: #ffac96;
+      --danger-ink: #271710;
+      --header-bg: #20221e;
+      --header-text: #f2f2e9;
+      --header-muted: #c8cbbd;
+      --kpi-bg: #2d2f2a;
+      --shadow-card: 0 3px 10px #00000025;
+      --shadow-hover: 0 10px 26px #00000055;
+      --neutral-meter: #8b9683;
+      --tab-active-bg: #c9f638;
+      --tab-active-text: #19200e;
+      --glow: #c9f6382d;
+      --hero-glow: #c9f63810;
+      --grid-line: #edf5dc09;
     }
 
     /* ── RESET ── */
@@ -899,7 +905,6 @@
     .kpi-monthly .kpi-bar { background: #b9d474; }
     .kpi-monthly .kpi-bar-fill { background: #344b1c; }
     .kpi-monthly:hover { border-color: #d7f58b; }
-    .kpi-tag { padding: 4px 7px; border-radius: 5px; border: 1px solid #9fb960; font-size: 9px; white-space: nowrap; }
     .kpi-overdue .kpi-value { color: var(--danger-text); }
     .operations-grid { grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
     .cycle-card, .agenda-card { border-radius: 16px; animation: none; box-shadow: none; background: var(--surface); }
@@ -973,11 +978,6 @@
     .login-note { color: var(--text-3); font-size: 11px; margin-top: 12px; }
     #login-info { color: var(--danger-text); max-width: 360px; line-height: 1.6; }
     #login-info:empty { display: none; }
-    .login-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; border-top: 1px solid var(--border); padding-top: 26px; margin-top: 44px; }
-    .login-features > div { display: flex; flex-direction: column; align-items: flex-start; }
-    .feature-number { color: var(--text-3); font-size: 10px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
-    .login-features strong { font-size: 12px; font-weight: 600; }
-    .login-features div > span:last-child { color: var(--text-3); font-size: 11px; line-height: 1.65; margin-top: 5px; }
     .login-visual { position: relative; border: 1px solid var(--border); border-radius: 24px; padding: 32px; background: var(--surface); min-width: 0; }
     .preview-label { display: flex; align-items: center; gap: 7px; font-size: 8px; font-weight: 600; letter-spacing: .14em; color: var(--text-3); margin-bottom: 38px; }
     .preview-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--brand); }
@@ -985,7 +985,6 @@
     .preview-card::before { content: ""; position: absolute; width: 230px; height: 230px; border: 1px solid #29371920; border-radius: 50%; right: -155px; top: -25px; box-shadow: 0 0 0 20px #29371908, 0 0 0 40px #29371908, 0 0 0 60px #29371908; }
     .preview-card-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; margin-bottom: 26px; }
     .preview-mark { font-size: 24px; letter-spacing: -.08em; }
-    .preview-caption { font-size: 11px; }
     .preview-amount { display: block; font-size: clamp(32px, 3.5vw, 46px); font-weight: 550; letter-spacing: -.055em; margin-top: 5px; }
     .preview-amount span { display: block; font-size: 10px; letter-spacing: 0; font-weight: 400; margin-top: 4px; }
     .preview-card-bottom { display: flex; justify-content: space-between; gap: 14px; font-size: 8px; font-weight: 650; letter-spacing: .08em; margin-top: 32px; }
@@ -999,19 +998,16 @@
     .preview-progress { grid-column: 1 / -1; height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
     .preview-progress > span { width: 66.67%; height: 100%; background: var(--brand); margin-top: 0 !important; }
     .login-visual figcaption { text-align: center; font-size: 10px; line-height: 1.6; color: var(--text-3); margin-top: 32px; }
-    .login-footer { display: flex; justify-content: space-between; gap: 20px; padding: 22px 0 0; border-top: 1px solid var(--border); color: var(--text-3); font-size: 10px; }
 
     /* ── ADAPTACIÓN A PANTALLAS PEQUEÑAS ── */
     @media (max-width: 1100px) {
       .login-layout { gap: 40px; }
       .login-visual { padding: 24px; }
       .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .kpi-tag { display: none; }
     }
     @media (max-width: 900px) {
       .login-layout { grid-template-columns: 1fr 1fr; gap: 28px; }
       .login-copy h1 { font-size: 45px; }
-      .login-features { gap: 12px; }
       .login-visual { padding: 20px; }
       .preview-payment { margin-left: 0; }
       .preview-card { padding: 18px; }
@@ -1033,15 +1029,12 @@
       .login-copy h1 { font-size: clamp(42px, 8vw, 56px); }
       .login-description { max-width: 460px; }
       .login-visual { max-width: 430px; width: 100%; margin: 0 auto; padding: 28px; }
-      .login-features { margin-top: 32px; }
-      .login-footer { padding-bottom: 12px; }
       .page-intro { align-items: stretch; flex-direction: column; gap: 20px; }
       .page-actions { justify-content: flex-start; }
       .operations-grid { grid-template-columns: 1fr; }
       .cycle-milestones { grid-template-columns: 1fr 1fr; }
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
       .kpi-monthly { grid-column: 1 / -1; }
-      .kpi-tag { display: inline-flex; }
       .kpi-monthly .kpi-value { font-size: 40px; }
       .kpi-label { margin-bottom: 16px; font-size: 11px; }
       .kpi-card:not(.kpi-monthly) { padding: 18px 16px; }
@@ -1078,7 +1071,6 @@
       .login-visual { padding: 22px 18px; }
       .preview-card-bottom { font-size: 7px; }
       .preview-payment { padding: 14px; gap: 8px; }
-      .login-footer { flex-direction: column; gap: 8px; }
       .kpi-value { overflow-wrap: anywhere; }
       .cycle-milestones { grid-template-columns: 1fr; }
     }
@@ -1095,99 +1087,192 @@
     .sync-panel { margin: 0 0 24px; padding: 20px; border: 1px solid var(--accent, #b5ef73); border-radius: 14px; background: var(--surface, #16202a); }
     .sync-panel p { margin: 8px 0 14px; }
     .sync-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    /* Estética de arena: contraste alto y acciones financieras reconocibles. */
-    :root { --radius-sm: 4px; --radius-md: 8px; --radius-lg: 10px; --radius-xl: 14px; }
-    [data-theme="dark"] {
-      --bg: #080f36; --surface: #111e50; --surface-2: #16265e; --surface-3: #203574;
-      --border: #30477b; --border-2: #5978b0; --text: #f5f8ff;
-      --text-2: #c4d5f4; --text-3: #a4bce6; --brand: #f8ee42;
-      --brand-soft: #f8ee421a; --accent: #f8ee42;
-      --header-bg: #080e2b; --header-text: #fff; --header-muted: #b6cafa;
+    /* Grafito y lima. El acento destaca acciones, selección y el importe del mes. */
+    :root {
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --radius-xl: 10px;
+      --font-display: "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Mono", Consolas, "Roboto Mono", monospace;
+      --lime: #c9f638;
     }
-    [data-theme="light"] {
-      --bg: #e8eeff; --surface: #fff; --surface-2: #edf3ff; --surface-3: #dce6ff;
-      --border: #bbcceb; --border-2: #7d99cc; --text: #101e4e;
-      --text-2: #384f7b; --text-3: #4b628b; --brand: #4b34bd;
-      --brand-soft: #643be914; --accent: #4b34bd;
+
+    body {
+      background-image: linear-gradient(127deg, transparent 30%, var(--grid-line) 30% 52%, transparent 52%);
+      background-attachment: fixed;
     }
-    body { background: radial-gradient(ellipse at 90% 0%, #5834d83b, transparent 48%), var(--bg); }
-    .app-header { background: #080e2bf5; border-bottom: 3px solid #48c9ff; }
-    .logo-icon { background: #f8ee42; color: #11183d; border-radius: 4px; transform: rotate(-7deg); font-weight: 950; }
-    .logo-text { font-weight: 900; text-transform: uppercase; font-style: italic; }
-    .main { max-width: 1320px; }
-    h1, .login-copy h1, .page-intro h1 { font-family: 'Burbank Big Condensed', 'Burbank Big Cd Bk', Impact, 'Arial Black', sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -.025em; font-style: italic; }
-    .page-eyebrow { color: var(--brand); font-weight: 850; letter-spacing: .15em; }
-    .page-eyebrow::before { background: var(--brand); height: 3px; width: 26px; }
-    .page-intro { border-left: 5px solid #48c9ff; padding: 22px; background: linear-gradient(110deg, #295bf32b, transparent); }
-    .btn { border-radius: 5px; font-weight: 750; min-height: 42px; }
-    .btn-primary, .login-google { background: #f8ee42; color: #11183d; border-color: #f8ee42; box-shadow: 0 4px 0 #b7a91c; }
-    .btn-primary:hover:not(:disabled), .login-google:hover { background: #fff785; color: #11183d; border-color: #fff785; }
-    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #39c8ff; outline-offset: 3px; }
-    .card-tabs-section, .kpi-card, .cycle-card, .agenda-card, .summary-card, .panel { border-radius: 8px; box-shadow: 0 7px 0 #040a2226; }
-    .card-tab.active { background: #f8ee42; color: #11183d; border-color: #f8ee42; }
-    .kpi-card { border-top: 4px solid #48c9ff; }
-    .kpi-monthly { border-top-color: #f8ee42; background: linear-gradient(125deg, #5357df24, transparent), var(--surface); }
-    .kpi-monthly, .kpi-monthly .kpi-value { color: var(--text); }
+    .app-header { border-bottom: 1px solid #40423a; }
+    .header-inner { max-width: 1300px; height: 68px; }
+    .logo { gap: 12px; }
+    .logo-icon {
+      background: var(--lime);
+      border: 0;
+      border-radius: 0;
+      clip-path: polygon(0 0, 78% 0, 100% 22%, 100% 100%, 22% 100%, 0 78%);
+      color: #19200e;
+      font: 800 15px var(--font-mono);
+    }
+    .logo-text {
+      font: 750 17px var(--font-display);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .logo-text span { font-size: 12px; }
+    .header-btn, .header-signout, .header-avatar { border-radius: var(--radius-sm); }
+    .header-avatar { background: #31342b; }
+    .header-btn:focus-visible, .header-signout:focus-visible { outline-color: var(--lime); }
+    .main { max-width: 1300px; }
+    .page-intro, .login-visual {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--brand);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(120deg, var(--surface-2), var(--surface) 68%);
+      box-shadow: var(--shadow-card);
+    }
+    .page-intro { padding: 26px; margin-bottom: 22px; }
+    .page-intro h1, .login-copy h1 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      letter-spacing: -.035em;
+      line-height: 1.02;
+      text-transform: uppercase;
+    }
+    .page-intro h1 { font-size: clamp(35px, 4vw, 54px); }
+    .section-label, .kpi-label, .milestone-label, thead th {
+      font-family: var(--font-mono);
+      font-weight: 650;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .login-layout { gap: clamp(24px, 6vw, 80px); }
+    .login-copy h1 { font-size: clamp(45px, 6.8vw, 88px); }
+    .login-description { margin-top: 20px; line-height: 1.65; }
+    .login-google {
+      justify-content: flex-start;
+      background: var(--accent);
+      color: var(--tab-active-text);
+      border-color: var(--accent);
+    }
+    .login-google:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .login-google .ui-icon { background: #fff; border-radius: 3px; padding: 2px; }
+    .login-visual { padding: clamp(20px, 3vw, 38px); }
+    .preview-label { color: var(--text-2); font-family: var(--font-mono); }
+    .preview-dot { border-radius: 0; }
+    .preview-card {
+      background: linear-gradient(130deg, var(--surface-3), var(--surface-2));
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-top: 3px solid var(--brand);
+      border-radius: var(--radius-md);
+      transform: none;
+      box-shadow: none;
+    }
+    .preview-card::before { display: none; }
+    .preview-mark { color: var(--brand); font-family: var(--font-mono); }
+    .preview-amount { font-family: var(--font-mono); font-weight: 700; }
+    .preview-amount span { font-family: var(--font); }
+    .preview-payment {
+      border-radius: var(--radius-md);
+      margin: 10px 0 0;
+      box-shadow: none;
+    }
+    .preview-check { border-radius: var(--radius-sm); }
+    .preview-progress { border-radius: 0; }
+    .login-visual figcaption { margin-top: 20px; }
+
+    .card-tabs-section {
+      padding: 15px 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+    }
+    .card-tabs-head > div { flex-wrap: wrap; }
+    .card-tab {
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      min-height: 42px;
+    }
+    .card-tab.active {
+      background: var(--accent);
+      color: var(--tab-active-text);
+      border-color: var(--accent);
+      box-shadow: none;
+    }
+    .card-tab.active::before { background: currentColor; border-radius: 0; }
+    .card-tab-del { background: transparent; }
+    .kpi-card, .cycle-card, .agenda-card, .summary-card, .panel {
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+    .kpi-grid, .operations-grid { gap: 12px; }
+    .kpi-card {
+      --tile-accent: var(--neutral-meter);
+      min-width: 0;
+      background: var(--surface);
+      border-color: var(--border);
+      border-top: 2px solid var(--tile-accent);
+    }
+    .kpi-card:hover { border-color: var(--border); border-top-color: var(--tile-accent); }
+    .kpi-monthly { --tile-accent: var(--brand); background: linear-gradient(135deg, var(--brand-soft), transparent 75%), var(--surface); }
+    .kpi-overdue { --tile-accent: var(--danger); }
     .kpi-monthly .kpi-label, .kpi-monthly .kpi-sub, .kpi-monthly .currency { color: var(--text-2); }
-    .kpi-monthly .kpi-bar { background: var(--surface-3); }
-    .kpi-pending { border-top-color: #bd89ff; }
-    .kpi-overdue { border-top-color: #ff718e; }
-    .kpi-value { font-weight: 850; letter-spacing: -.04em; }
-    .kpi-bar-fill, .preview-progress span { background: linear-gradient(90deg, #40d4ff, #8c6bff); }
-    .cycle-card { background: linear-gradient(135deg, #3d43a936, transparent), var(--surface); }
-    .milestone-day { border-radius: 5px; }
-    .panel-header, thead { background: var(--surface-2); }
-    .login-layout { gap: 64px; }
-    .login-copy h1 { font-size: clamp(48px, 5.7vw, 78px); line-height: .99; }
-    .login-description { font-size: 16px; }
-    .login-visual { border: 2px solid #6f8fff; border-radius: 12px; padding: 44px 32px; background: radial-gradient(circle at 80% 15%, #9455e9, #2251c5 50%, #10265e); box-shadow: 12px 12px 0 #02082230; }
-    .preview-label { color: #fff; font-weight: 850; letter-spacing: .12em; }
-    .preview-dot { background: #f8ee42; box-shadow: 0 0 14px #f8ee42; }
-    .preview-card { background: linear-gradient(120deg, #fff77c, #f6dc37); color: #151d43; border: 2px solid #fff68c; border-radius: 8px; transform: rotate(-6deg); }
-    .preview-amount { font-weight: 850; }
-    .preview-payment { border: 2px solid #88aaff; background: #102359; color: #fff; border-radius: 6px; }
-    .preview-payment div > span, .preview-fraction span { color: #c7d9ff; }
-    .preview-check { background: #41d8b52b; color: #78ffd2; }
-    .feature-number { color: var(--brand); font-weight: 900; font-size: 14px; }
-    .login-features strong { font-size: 14px; text-transform: uppercase; }
-    .login-footer { letter-spacing: .03em; }
-    @media (max-width: 700px) {
-      .main { padding: 24px 14px 48px; }
-      .login-layout { gap: 32px; padding: 14px 2px 30px; }
-      .login-copy h1 { font-size: clamp(42px, 11vw, 66px); }
-      .login-copy .page-eyebrow { margin-bottom: 20px; }
-      .login-description { margin-top: 18px; font-size: 14px; }
-      .login-google { max-width: none; min-height: 54px; margin-top: 24px; }
-      .login-features { gap: 12px; margin-top: 28px; padding-top: 20px; }
-      .login-features strong { font-size: 11px; }
-      .login-visual { padding: 30px 22px; box-shadow: 6px 6px 0 #02082230; }
-      .preview-label { font-size: 8px; margin-bottom: 28px; }
-      .page-intro { padding: 18px 14px; gap: 16px; }
-      .page-intro h1 { font-size: 34px; }
-      .page-actions { display: grid; grid-template-columns: 1fr; }
-      .page-actions .btn { min-height: 48px; width: 100%; }
-      .kpi-grid { gap: 12px; }
-      .kpi-card { min-width: 0; }
-      .card-tabs-layout { align-items: stretch; }
-      .table-wrap { background: transparent; padding: 12px; }
-      tbody tr { border-left: 4px solid #48c9ff; box-shadow: 0 5px 0 #040a2226; border-radius: 8px; }
-      .row-actions { gap: 8px; }
-      .row-actions .btn { min-height: 46px; }
-      .header-inner { padding: 0 14px; }
+    .kpi-monthly .kpi-value { color: var(--text); }
+    .kpi-bar, .kpi-monthly .kpi-bar { height: 4px; border-radius: 0; background: var(--surface-3); }
+    .kpi-card .kpi-bar-fill { background: var(--tile-accent); border-radius: 0; }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 750;
+      letter-spacing: -.06em;
+      overflow-wrap: anywhere;
     }
-    /* Los tres indicadores comparten superficie; el color identifica su estado. */
-    .kpi-card.kpi-pending { background: linear-gradient(135deg, #8354ef24, transparent), var(--surface); }
-    .kpi-card.kpi-overdue { background: linear-gradient(135deg, #e64d8220, transparent), var(--surface); }
-    .kpi-card.kpi-monthly { border-color: var(--border); border-top-color: #f8ee42; }
-    .kpi-card.kpi-pending { border-color: var(--border); border-top-color: #bd89ff; }
-    .kpi-card.kpi-overdue { border-color: var(--border); border-top-color: #ff718e; }
-    .kpi-monthly:hover { border-color: var(--border); border-top-color: #f8ee42; }
-    .kpi-label { font-weight: 700; }
-    .kpi-value { font-family: var(--font); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.035em; }
-    .kpi-tag { border-color: var(--border-2); color: var(--text-2); }
-    .kpi-monthly .kpi-bar-fill { background: #f8ee42; }
-    .kpi-pending .kpi-bar-fill { background: #bd89ff; }
-    .kpi-overdue .kpi-bar-fill { background: #ff718e; }
+    .milestone-day { border-radius: var(--radius-sm); color: var(--brand); font-family: var(--font-mono); }
+    .panel-header, thead { background: var(--surface-2); }
+
+    .btn, .quick-filter { border-radius: var(--radius-sm); }
+    .btn { font-weight: 700; }
+    .page-actions .btn { justify-content: center; min-height: 44px; }
+    .btn-success { background: var(--success-soft); border-color: var(--success); color: var(--success-text); }
+    .btn-danger { color: var(--danger-text); }
+    .btn-danger:hover:not(:disabled) { color: var(--danger-ink); }
+    .btn-warning:hover:not(:disabled) { color: var(--warning-ink); }
+    .quick-filter.active { border-color: var(--brand); background: var(--brand-soft); color: var(--text); }
+    .pill { border-radius: var(--radius-sm); }
+    .pendientes-contador { color: var(--tab-active-text); border-radius: var(--radius-sm); }
+    .pendiente-tarjeta { background: var(--surface-2); border-radius: var(--radius-md); }
+    .compras-pendientes .btn:not(.btn-primary), .revision-dialog .btn:not(.btn-primary) {
+      background: var(--surface-2);
+      border-color: var(--border-2);
+      color: var(--text);
+    }
+    .compras-pendientes .btn:not(.btn-primary):hover:not(:disabled),
+    .revision-dialog .btn:not(.btn-primary):hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--brand);
+    }
+    .hist-row.hist-unico { border-left-color: var(--brand); }
+    .modal-box, .plan-dialog, .revision-dialog { border-top: 2px solid var(--brand); }
+
+    @media (max-width: 700px) {
+      .main { padding: 18px 14px 48px; }
+      .header-inner { height: 60px; padding: 0 14px; }
+      .logo-text { font-size: 14px; }
+      .login-layout { gap: 28px; padding-top: 18px; }
+      .login-copy h1 { font-size: clamp(42px, 11vw, 62px); }
+      .login-description { margin-top: 14px; font-size: 14px; }
+      .login-google { margin-top: 24px; }
+      .page-intro { padding: 19px 15px 15px; gap: 15px; margin-bottom: 14px; }
+      .page-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .page-actions .btn { padding-inline: 6px; white-space: normal; text-align: center; }
+      .card-tabs-section { padding: 12px; }
+      .kpi-label { font-size: 10px; }
+    }
 
     .proyeccion-panel { overflow: visible; }
     .proyeccion-panel > summary { border-radius: inherit; gap: 12px; }
@@ -1271,39 +1356,31 @@
   <div id="login-box">
     <div class="login-layout">
       <section class="login-copy" aria-labelledby="welcomeTitle">
-        <div class="page-eyebrow">Tu próxima victoria: el control</div>
-        <h1 id="welcomeTitle">Domina<br>tus <span>cuotas.</span></h1>
-        <p class="login-description">Tus compras, tus fechas, tu tranquilidad. Organiza lo que debes y lo que viene, en un solo lugar.</p>
+        <h1 id="welcomeTitle">Control de<br><span>cuotas</span></h1>
+        <p class="login-description">Consulta tus compras, organiza las cuotas y revisa los próximos pagos de tus tarjetas.</p>
         <button class="btn login-google" id="loginBtn">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2.1H12v4h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.7 2.9-4.2 2.9-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-1 6.7-2.4l-3.3-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3a10 10 0 0 0 0 9l3.4-2.6Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.8A9.6 9.6 0 0 0 12 2a10 10 0 0 0-9 5.5l3.4 2.6A6 6 0 0 1 12 6Z"/></svg>
           Continuar con Google <span class="login-arrow" aria-hidden="true">↗</span>
         </button>
         <p id="login-info" role="status"></p>
         <p class="login-note">Accede con tu cuenta para ver tus tarjetas.</p>
-        <div class="login-features" aria-label="Qué puedes hacer">
-          <div><span class="feature-number">01</span><strong>Anticípate</strong><span>Fechas y pagos a la vista.</span></div>
-          <div><span class="feature-number">02</span><strong>Organiza</strong><span>Cada compra, cada persona.</span></div>
-          <div><span class="feature-number">03</span><strong>Comparte</strong><span>Resúmenes y reportes PDF.</span></div>
-        </div>
       </section>
       <figure class="login-visual" aria-label="Ejemplo ilustrativo del seguimiento de cuotas">
-        <div class="preview-label"><span class="preview-dot"></span> TU MES. TU PLAN. TU VICTORIA.</div>
+        <div class="preview-label"><span class="preview-dot"></span> EJEMPLO DE TARJETA</div>
         <div class="preview-card">
           <div class="preview-card-top"><span>Cuotas / Control</span><span class="preview-mark">C²</span></div>
-          <span class="preview-caption">Tu mes, en orden</span>
           <strong class="preview-amount">$120.000<span>por pagar este mes</span></strong>
           <div class="preview-card-bottom"><span>MI TARJETA</span><span>CIERRE 10 <i> / </i> PAGO 25</span></div>
         </div>
         <div class="preview-payment">
           <span class="preview-check" aria-hidden="true">✓</span>
-          <div><strong>Una cuota menos.</strong><span>Tu progreso se ve así.</span></div>
+          <div><strong>Cuotas pagadas</strong><span>Progreso del plan</span></div>
           <span class="preview-fraction">4 <span>/ 6</span></span>
           <div class="preview-progress"><span></span></div>
         </div>
-        <figcaption>Una vista de lo que puedes organizar. Datos de ejemplo.</figcaption>
+        <figcaption>Importes ficticios.</figcaption>
       </figure>
     </div>
-    <div class="login-footer"><span>Control de cuotas</span><span>Un poco de orden. Mucha tranquilidad.</span></div>
   </div>
 
   <!-- App content -->
@@ -1320,8 +1397,7 @@
 
     <section class="page-intro" aria-labelledby="pageTitle">
       <div>
-        <div class="page-eyebrow">Panel financiero</div>
-        <h1 id="pageTitle">Tu mes, en orden.</h1>
+        <h1 id="pageTitle">Panel de cuotas</h1>
         <p>Todas tus compras y próximos pagos, en una sola vista.</p>
       </div>
       <div class="page-actions">
@@ -1353,7 +1429,7 @@
     <!-- KPI cards -->
     <div class="kpi-grid" aria-label="Resumen de montos">
       <div class="kpi-card kpi-monthly">
-        <div class="kpi-label">Por pagar este mes <span class="kpi-tag">Este mes</span></div>
+        <div class="kpi-label">Por pagar este mes</div>
         <div class="kpi-value"><span class="currency">$</span><span id="kpi-monthly">0</span></div>
         <div class="kpi-bar"><div class="kpi-bar-fill" id="kpi-monthly-bar" style="width:0%"></div></div>
         <div class="kpi-sub" id="kpi-monthly-sub">Sin cuotas pendientes</div>
@@ -1519,7 +1595,7 @@
 
     <!-- Table panel -->
     <section class="panel purchases-panel" aria-labelledby="purchasesTitle">
-      <div class="purchases-heading"><div><h2 id="purchasesTitle">Compras y cuotas</h2><p>El detalle de tu tarjeta activa.</p></div><span class="section-label">Movimientos</span></div>
+      <div class="purchases-heading"><h2 id="purchasesTitle">Compras y cuotas</h2></div>
       <div class="list-toolbar">
         <div class="filter-row">
           <div class="search-wrap">
@@ -1612,7 +1688,7 @@
   import {
     calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
     filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
-  } from "./logic.mjs?v=28";
+  } from "./logic.mjs?v=29";
   import { generarPdfGeneral, generarPdfPersona } from "./pdf-export.mjs";
   import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs";
   import { crearControlGuardado } from "./ui-guardado.mjs";

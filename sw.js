@@ -1,9 +1,9 @@
-const CACHE_NAME = "cuotas-v28";
+const CACHE_NAME = "cuotas-v29";
 
 const urlsToCache = [
   "./",
   "./index.html",
-  "./logic.mjs?v=28",
+  "./logic.mjs?v=29",
   "./pdf-export.mjs",
   "./persistencia-segura.mjs",
   "./ui-guardado.mjs",
