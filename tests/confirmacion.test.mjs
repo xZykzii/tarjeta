@@ -137,7 +137,7 @@ test("sin tarjeta preferida ni fecha utilizable no inventa una selección", () =
 
 test("la asignación individual usa los valores sugeridos sin alterar el aviso ni registrar antes de confirmar", () => {
   const original = { ...aviso(), montoOriginal: 25990 };
-  const documento = { ...datos(), tarjetas: ["Papá"] };
+  const documento = { ...datos(), tarjetas: ["Miguel", "Papá", "yo"] };
   const inicial = valoresInicialesRevision(original, documento.tarjetas);
   const planCuotas = crearPlanCuotas({ modalidad: "una_cuota", montoOriginal: Number(inicial.monto), numeroCuotas: 1 });
   const entrada = { ...revision(), fechaCompra: inicial.fechaCompra, tarjeta: inicial.tarjeta, planCuotas,
@@ -148,7 +148,7 @@ test("la asignación individual usa los valores sugeridos sin alterar el aviso n
   assert.equal(original.estado, "sin_asignar");
   const resultado = prepararConfirmacion(original, validada, documento);
   assert.deepEqual(resultado.recibo.items[0].cuotasAsignadas, [25990]);
-  assert.equal(resultado.recibo.items[0].tarjeta, "Papá");
+  assert.equal(resultado.recibo.items[0].tarjeta, "yo");
 });
 
 test("un nuevo plan actualiza solo importes sugeridos y conserva las correcciones manuales", () => {

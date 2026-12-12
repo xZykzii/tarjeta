@@ -2,7 +2,8 @@ import { crearRepartoIgual, previsualizarReparto, MAX_PERSONAS_REPARTO } from ".
 import { validarRevisionCompra } from "./confirmacion-compras.mjs";
 import { solicitarPlanCuotas, descripcionPlanCuotas } from "./ui-plan-cuotas.mjs";
 
-const TARJETA_PREDETERMINADA = "Papá";
+const TARJETA_PREDETERMINADA = "yo";
+const TARJETA_PREDETERMINADA_ANTERIOR = "Papá";
 const ZONA_FECHA_DETECCION = "America/Santiago";
 
 export function valoresInicialesRevision(aviso, tarjetas) {
@@ -20,8 +21,9 @@ export function valoresInicialesRevision(aviso, tarjetas) {
       fechaCompra = `${partes.year}-${partes.month}-${partes.day}`;
     }
   }
-  return { fechaCompra, hasFechaBancaria: Boolean(hasFechaBancaria),
-    tarjeta: tarjetas.includes(TARJETA_PREDETERMINADA) ? TARJETA_PREDETERMINADA : "",
+  const tarjeta = [TARJETA_PREDETERMINADA, TARJETA_PREDETERMINADA_ANTERIOR]
+    .find((nombre) => tarjetas.includes(nombre)) ?? "";
+  return { fechaCompra, hasFechaBancaria: Boolean(hasFechaBancaria), tarjeta,
     monto: Number.isSafeInteger(aviso.montoOriginal) && aviso.montoOriginal > 0 ? String(aviso.montoOriginal) : "" };
 }
 
@@ -114,7 +116,7 @@ function camposRevision(dialog, plan) {
   return {
     item: dialog.querySelector('[name="item"]').value,
     fechaCompra: dialog.querySelector('[name="fechaCompra"]').value,
-    tarjeta: dialog.querySelector("[data-tarjeta] select").value,
+    tarjeta: dialog.querySelector('[name="tarjeta"]').value,
     planCuotas: plan,
     asignaciones: [...contenedor.querySelectorAll(".revision-parte")].map((fila) => ({
       persona: fila.querySelector("select").value, monto: pesos(fila.querySelector("input").value.trim())
@@ -149,11 +151,16 @@ class RevisionCompra {
   q(selector) { return this.dialog.querySelector(selector); }
 
   iniciar() {
-    this.q("[data-tarjeta]").append(selector(this.catalogo().tarjetas, "Selecciona tarjeta"));
-    const iniciales = valoresInicialesRevision(this.aviso, this.catalogo().tarjetas);
+    const tarjetas = this.catalogo().tarjetas;
+    const iniciales = valoresInicialesRevision(this.aviso, tarjetas);
+    const isTarjetaFija = iniciales.tarjeta === TARJETA_PREDETERMINADA;
+    const tarjeta = isTarjetaFija ? nodo("input") : selector(tarjetas, "Selecciona tarjeta");
+    if (isTarjetaFija) tarjeta.readOnly = true;
+    tarjeta.name = "tarjeta";
+    tarjeta.value = iniciales.tarjeta;
+    this.q("[data-tarjeta]").append(tarjeta);
     this.q('[name="item"]').value = this.aviso.comercio || "";
     this.q('[name="fechaCompra"]').value = iniciales.fechaCompra;
-    this.q("[data-tarjeta] select").value = iniciales.tarjeta;
     this.q("[data-fecha-ayuda]").textContent = iniciales.hasFechaBancaria
       ? "Fecha informada por el aviso. Puedes corregirla."
       : "Fecha sugerida según la detección del aviso en horario de Chile. Puedes corregirla.";
