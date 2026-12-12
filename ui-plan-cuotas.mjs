@@ -46,7 +46,7 @@ function elemento(tag, clase = "", texto = "") {
   return node;
 }
 
-function crearDialogo() {
+function crearDialogo(modalidadInicial) {
   const dialog = elemento("dialog", "plan-dialog");
   dialog.setAttribute("aria-labelledby", "plan-titulo");
   // Plantilla estática: todos los importes y mensajes se asignan con textContent/value.
@@ -57,7 +57,7 @@ function crearDialogo() {
       <div class="plan-controls">
         <label>Modalidad<select name="modalidad" class="modal-input">
           <option value="una_cuota">Una cuota</option>
-          <option value="sin_interes" selected>Cuotas sin interés</option>
+          <option value="sin_interes">Cuotas sin interés</option>
           <option value="interes_manual">Interés manual: valor por cuota</option>
           <option value="personalizadas">Cuotas de distinto valor</option>
         </select></label>
@@ -75,6 +75,7 @@ function crearDialogo() {
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-cancel>Cancelar</button>
         <button type="submit" class="btn btn-primary" data-apply disabled>Usar este plan</button></div>
     </form>`;
+  dialog.querySelector('[name="modalidad"]').value = modalidadInicial;
   dialog.querySelector('[name="numeroCuotas"]').max = MAX_CUOTAS;
   dialog.querySelector('[name="cuotasTexto"]').maxLength = MAX_CUOTAS_TEXT;
   return dialog;
@@ -135,19 +136,13 @@ function actualizarPreview(dialog) {
   }
 }
 
-/** Diálogo reutilizable por el alta manual y la futura revisión de pendientes. */
-export function solicitarPlanCuotas({ planInicial = null, montoInicial = null, debeElegirModalidad = false } = {}) {
+/** Diálogo reutilizable por el alta manual y la revisión de pendientes. */
+export function solicitarPlanCuotas({ planInicial = null, montoInicial = null, modalidadInicial = "sin_interes" } = {}) {
   if (document.querySelector(".plan-dialog")) return Promise.resolve(null);
-  const dialog = crearDialogo();
+  const dialog = crearDialogo(modalidadInicial);
   rellenarPlan(dialog, planInicial);
   if (!planInicial && Number.isSafeInteger(montoInicial) && montoInicial > 0) {
     dialog.querySelector('[name="montoOriginal"]').value = montoInicial;
-  }
-  if (!planInicial && debeElegirModalidad) {
-    const modalidad = dialog.querySelector('[name="modalidad"]');
-    modalidad.prepend(new Option("Selecciona la modalidad", ""));
-    modalidad.value = "";
-    dialog.querySelector('[name="numeroCuotas"]').value = "";
   }
   document.body.append(dialog);
   actualizarPreview(dialog);
@@ -175,5 +170,3 @@ export function solicitarPlanCuotas({ planInicial = null, montoInicial = null, d
 // No se almacenan importes, no se crean personas ni se elige tarjeta aquí.
 // El resultado se aplica al formulario y solo guardar crea la compra.
 // Cancelar o Escape conserva el plan anterior y nunca persiste un borrador.
-// Los registros históricos mantienen su entrada habitual por valor de cuota;
-// esta interfaz exige introducir explícitamente el original y su modalidad.

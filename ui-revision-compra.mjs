@@ -73,7 +73,7 @@ function plantilla() {
       <label data-tarjeta>Tarjeta de tu registro</label>
     </div>
     <p class="revision-help" data-fecha-ayuda></p>
-    <div class="revision-plan"><button class="btn" data-plan type="button">Configurar cuotas</button><p data-plan-text>Selecciona explícitamente la modalidad y el monto original.</p></div>
+    <div class="revision-plan"><button class="btn" data-plan type="button">Configurar cuotas</button><p data-plan-text>El plan sugerido es de una cuota.</p></div>
     <section data-individual class="revision-individual"><h3>Asignar a una persona</h3>
       <p class="revision-help">Asigna el total final a una persona. Puedes corregir el importe.</p>
       <div data-persona-unica class="revision-partes"></div></section>
@@ -257,7 +257,7 @@ class RevisionCompra {
   preview() {
     this.invalidar();
     try {
-      if (!this.plan) throw new TypeError("Configura explícitamente las cuotas antes de confirmar.");
+      if (!this.plan) throw new TypeError("Configura las cuotas antes de confirmar.");
       const revision = validarRevisionCompra(camposRevision(this.dialog, this.plan), this.catalogo());
       mostrarCuotas(this.dialog, revision);
       this.hasPreview = true;
@@ -271,7 +271,7 @@ class RevisionCompra {
       const textoMonto = this.q("[data-persona-unica] input").value.trim();
       const montoInicial = !this.plan && !this.q("[data-reparto]").open
         ? textoMonto ? pesos(textoMonto) : null : this.aviso.montoOriginal;
-      const elegido = await solicitarPlanCuotas({ planInicial: this.plan, montoInicial, debeElegirModalidad: true });
+      const elegido = await solicitarPlanCuotas({ planInicial: this.plan, montoInicial, modalidadInicial: "una_cuota" });
       if (!elegido || !this.dialog.isConnected || this.hasGuardado) return;
       this.plan = elegido;
       this.q("[data-plan-text]").textContent = descripcionPlanCuotas(this.plan);
