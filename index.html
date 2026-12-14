@@ -852,6 +852,9 @@
       .cycle-milestones { grid-template-columns: 1fr; }
       .card-tab { padding: 7px 11px; font-size: 12px; }
       .tipo-compra-row { flex-direction: column; }
+      .persona-manage { flex-wrap: wrap; }
+      .persona-manage select { flex-basis: 100%; }
+      .persona-manage .btn { flex: 1; justify-content: center; min-height: 40px; }
       .quick-filters { flex-wrap: nowrap; width: 100%; overflow-x: auto; padding-bottom: 3px; }
       .quick-filter { flex-shrink: 0; }
       .data-actions { display: grid; grid-template-columns: 1fr 1fr; }
@@ -1690,9 +1693,9 @@
   import {
     calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
     filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
-  } from "./logic.mjs?v=30";
+  } from "./logic.mjs?v=31";
   import { generarPdfGeneral, generarPdfPersona } from "./pdf-export.mjs";
-  import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs?v=30";
+  import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs?v=31";
   import { crearControlGuardado } from "./ui-guardado.mjs";
   import {
     abonoDeCompra, restanteCuotaDe, pagadoDeCompra, recalcularCompra, totalContratoDe,
@@ -1853,6 +1856,9 @@
   }
 
   // ── Modal ──
+  const MODAL_FOCO_MS = 60;
+  const MODAL_CIERRE_MS = 160;
+
   function showModal({ title, body = "", icon = "ℹ", iconType = "info",
     confirm = "Aceptar", cancel = null, danger = false, prompt = null,
     promptValue = "", promptType = "text", promptMax = null, validarPrompt = null }) {
@@ -1880,41 +1886,45 @@
           </div>
         </div>`;
       document.body.appendChild(ov);
-      const inputEl   = ov.querySelector("#m-input");
-      const confirmEl = ov.querySelector("#m-confirm");
-      const cancelEl  = ov.querySelector("#m-cancel");
-      const esperaFoco = setTimeout(() => {
-        (inputEl || confirmEl).focus();
-        inputEl?.select();
-      }, 60);
-      function close(val) {
-        if (ov.inert) return;
-        ov.inert = true;
-        ov.setAttribute("aria-hidden", "true");
-        clearTimeout(esperaFoco);
-        ov.classList.add("fade-out");
-        setTimeout(() => ov.remove(), 160);
-        resolve(val);
+      vincularAccionesModal(ov, validarPrompt, resolve);
+    });
+  }
+
+  function vincularAccionesModal(ov, validarPrompt, resolver) {
+    const inputEl   = ov.querySelector("#m-input");
+    const confirmEl = ov.querySelector("#m-confirm");
+    const cancelEl  = ov.querySelector("#m-cancel");
+    const esperaFoco = setTimeout(() => {
+      (inputEl || confirmEl).focus();
+      inputEl?.select();
+    }, MODAL_FOCO_MS);
+    function close(val) {
+      if (ov.inert) return;
+      ov.inert = true;
+      ov.setAttribute("aria-hidden", "true");
+      clearTimeout(esperaFoco);
+      ov.classList.add("fade-out");
+      setTimeout(() => ov.remove(), MODAL_CIERRE_MS);
+      resolver(val);
+    }
+    confirmEl.addEventListener("click", () => {
+      if (!inputEl) { close(true); return; }
+      const valor = inputEl.value.trim();
+      if (validarPrompt) {
+        inputEl.setCustomValidity(validarPrompt(valor));
+        if (!inputEl.reportValidity()) return;
       }
-      confirmEl.addEventListener("click", () => {
-        if (!inputEl) { close(true); return; }
-        const valor = inputEl.value.trim();
-        if (validarPrompt) {
-          inputEl.setCustomValidity(validarPrompt(valor));
-          if (!inputEl.reportValidity()) return;
-        }
-        close(valor || null);
-      });
-      if (validarPrompt) inputEl.addEventListener("input", () => inputEl.setCustomValidity(""));
-      cancelEl?.addEventListener("click", () => close(false));
-      ov.addEventListener("click", e => { if (e.target === ov) close(false); });
-      ov.addEventListener("keydown", e => {
-        if (e.key === "Escape") close(false);
-        if (e.key === "Enter" && e.target === inputEl && !e.isComposing) {
-          e.preventDefault();
-          confirmEl.click();
-        }
-      });
+      close(valor || null);
+    });
+    if (validarPrompt) inputEl.addEventListener("input", () => inputEl.setCustomValidity(""));
+    cancelEl?.addEventListener("click", () => close(false));
+    ov.addEventListener("click", e => { if (e.target === ov) close(false); });
+    ov.addEventListener("keydown", e => {
+      if (e.key === "Escape") close(false);
+      if (e.key === "Enter" && e.target === inputEl && !e.isComposing) {
+        e.preventDefault();
+        confirmEl.click();
+      }
     });
   }
 
