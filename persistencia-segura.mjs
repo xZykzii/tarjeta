@@ -145,7 +145,8 @@ export async function guardarConRevision(sdk, referencia, base, datos) {
     const nuevaRevision = actual.revision + 1;
     if (!Number.isSafeInteger(nuevaRevision)) throw new RangeError("No se puede incrementar la revisión.");
     const escritura = { ...copia, revision: nuevaRevision };
-    transaction.set(referencia, escritura, { merge: true });
+    // Reemplazar el mapa de saldos completo para eliminar las claves retiradas.
+    transaction.set(referencia, escritura, { mergeFields: Object.keys(escritura) });
     return baseDocumento(escritura);
   }); } catch (error) {
     if (error.code !== "permission-denied") throw error;

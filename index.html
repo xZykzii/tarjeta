@@ -453,6 +453,7 @@
     .persona-balance { font-size: 12px; color: var(--text-2); }
     .persona-balance strong { color: var(--success); font-variant-numeric: tabular-nums; }
     .persona-manage { display: flex; align-items: center; gap: 6px; }
+    .persona-manage select { flex: 1; min-width: 0; }
 
     /* ── TIPO COMPRA ── */
     .tipo-compra-row { display: flex; gap: 8px; }
@@ -1520,8 +1521,9 @@
               <label for="personaSelect">Persona</label>
               <div class="persona-section">
                 <div class="persona-manage">
-                  <select id="personaSelect" style="flex:1;"></select>
+                  <select id="personaSelect"></select>
                   <button class="btn btn-ghost btn-sm btn-icon" id="addPersonaBtn" title="Agregar persona" aria-label="Agregar persona">＋</button>
+                  <button class="btn btn-ghost btn-sm btn-icon" id="editPersonaBtn" type="button" title="Editar nombre de la persona" aria-label="Editar nombre de la persona">✎</button>
                   <button class="btn btn-danger btn-sm btn-icon" id="delPersonaBtn" title="Eliminar persona" aria-label="Eliminar persona">−</button>
                 </div>
                 <div class="persona-balance">
@@ -1688,9 +1690,9 @@
   import {
     calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
     filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
-  } from "./logic.mjs?v=29";
+  } from "./logic.mjs?v=30";
   import { generarPdfGeneral, generarPdfPersona } from "./pdf-export.mjs";
-  import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs";
+  import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs?v=30";
   import { crearControlGuardado } from "./ui-guardado.mjs";
   import {
     abonoDeCompra, restanteCuotaDe, pagadoDeCompra, recalcularCompra, totalContratoDe,
@@ -1734,6 +1736,7 @@
   let planCompra = null;
   let pdfModulePromise = null;
   const PDF_MODULE_URL = "https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm";
+  const MAX_NOMBRE_PERSONA = 80;
   const controlGuardado = crearControlGuardado({
     guardar: (base, datos, uid) => {
       if (currentUser?.uid !== uid) throw new Error("La sesión cambió. Vuelve a iniciar sesión.");
@@ -1852,13 +1855,14 @@
   // ── Modal ──
   function showModal({ title, body = "", icon = "ℹ", iconType = "info",
     confirm = "Aceptar", cancel = null, danger = false, prompt = null,
-    promptValue = "", promptType = "text", promptMax = null }) {
+    promptValue = "", promptType = "text", promptMax = null, validarPrompt = null }) {
     return new Promise(resolve => {
       const ov = document.createElement("div");
       ov.className = "modal-overlay";
       const cancelHtml = cancel ? `<button class="btn btn-ghost" id="m-cancel">${escapeHtml(cancel)}</button>` : "";
       const inputHtml  = prompt !== null
-        ? `<input class="modal-input" id="m-input" type="${escapeHtml(promptType)}" placeholder="${escapeHtml(prompt)}"
+        ? `<input class="modal-input" id="m-input" type="${escapeHtml(promptType)}"
+             placeholder="${escapeHtml(prompt)}" aria-label="${escapeHtml(prompt)}"
              value="${escapeHtml(promptValue)}"${promptType === "number" ? ` min="1" step="1"` : ""}${
              promptMax !== null ? ` max="${escapeHtml(promptMax)}"` : ""} />`
         : "";
@@ -1879,19 +1883,37 @@
       const inputEl   = ov.querySelector("#m-input");
       const confirmEl = ov.querySelector("#m-confirm");
       const cancelEl  = ov.querySelector("#m-cancel");
-      if (inputEl) setTimeout(() => { inputEl.focus(); inputEl.select(); }, 60);
-      else setTimeout(() => confirmEl.focus(), 60);
+      const esperaFoco = setTimeout(() => {
+        (inputEl || confirmEl).focus();
+        inputEl?.select();
+      }, 60);
       function close(val) {
+        if (ov.inert) return;
+        ov.inert = true;
+        ov.setAttribute("aria-hidden", "true");
+        clearTimeout(esperaFoco);
         ov.classList.add("fade-out");
         setTimeout(() => ov.remove(), 160);
         resolve(val);
       }
-      confirmEl.addEventListener("click", () => close(inputEl ? (inputEl.value.trim() || null) : true));
+      confirmEl.addEventListener("click", () => {
+        if (!inputEl) { close(true); return; }
+        const valor = inputEl.value.trim();
+        if (validarPrompt) {
+          inputEl.setCustomValidity(validarPrompt(valor));
+          if (!inputEl.reportValidity()) return;
+        }
+        close(valor || null);
+      });
+      if (validarPrompt) inputEl.addEventListener("input", () => inputEl.setCustomValidity(""));
       cancelEl?.addEventListener("click", () => close(false));
       ov.addEventListener("click", e => { if (e.target === ov) close(false); });
       ov.addEventListener("keydown", e => {
         if (e.key === "Escape") close(false);
-        if (e.key === "Enter") confirmEl.click();
+        if (e.key === "Enter" && e.target === inputEl && !e.isComposing) {
+          e.preventDefault();
+          confirmEl.click();
+        }
       });
     });
   }
@@ -3386,6 +3408,51 @@
     renderPersonaSelect(); toast("Persona eliminada.", "info");
   }
 
+  function errorNombrePersona(anterior, nombre) {
+    if (nombre === anterior) return "";
+    if (!nombre || nombre.length > MAX_NOMBRE_PERSONA || /[\u0000-\u001f\u007f]/.test(nombre)) {
+      return `Escribe un nombre válido de hasta ${MAX_NOMBRE_PERSONA} caracteres.`;
+    }
+    if (Object.hasOwn(Object.prototype, nombre) || /^__.*__$/.test(nombre)) {
+      return "Este nombre está reservado. Escribe otro.";
+    }
+    if (personas.includes(nombre) || Object.hasOwn(saldos, nombre) ||
+        items.some(it => it.persona === nombre) || historial.some(ev => ev.persona === nombre)) {
+      return "Ese nombre ya está asociado a otra persona. Escribe otro.";
+    }
+    return "";
+  }
+
+  async function editarNombrePersona() {
+    if (!requireLogin() || !personas.includes(personaSeleccionada)) return;
+    const uid = currentUser.uid;
+    const anterior = personaSeleccionada;
+    const nombre = await showModal({
+      title: "Editar nombre", icon: "✎", iconType: "info",
+      confirm: "Guardar nombre", cancel: "Cancelar", prompt: "Nombre de la persona",
+      promptValue: anterior, validarPrompt: valor => errorNombrePersona(anterior, valor)
+    });
+    if (!nombre || nombre === anterior || currentUser?.uid !== uid || !requireLogin()) return;
+    if (!personas.includes(anterior)) { toast("La persona ya no está en la lista.", "error"); return; }
+    const error = errorNombrePersona(anterior, nombre);
+    if (error) { toast(error, "error"); return; }
+
+    const cambiarPersona = registro => registro.persona === anterior ? { ...registro, persona: nombre } : registro;
+    personas = personas.map(persona => persona === anterior ? nombre : persona);
+    items = items.map(cambiarPersona);
+    historial = historial.map(cambiarPersona);
+    if (Object.hasOwn(saldos, anterior)) {
+      saldos = { ...saldos, [nombre]: saldos[anterior] };
+      delete saldos[anterior];
+    }
+    personaSeleccionada = nombre;
+    showLoading(); try { await save(); } finally { hideLoading(); }
+    if (currentUser?.uid !== uid) return;
+    renderPersonaSelect(); renderTabla();
+    document.getElementById("editPersonaBtn").focus({ preventScroll: true });
+    toast("Nombre actualizado.");
+  }
+
   function exportarBackup() {
     if (!requireLogin()) return;
     const blob = new Blob([JSON.stringify(crearBackup({ items, tarjetas, personas, tarjetaActiva, saldos, historial }), null, 2)],
@@ -3613,6 +3680,7 @@
   document.getElementById("addTarjetaBtn").addEventListener("click", añadirTarjeta);
   document.getElementById("delTarjetaBtn").addEventListener("click", eliminarTarjeta);
   document.getElementById("addPersonaBtn").addEventListener("click", añadirPersona);
+  document.getElementById("editPersonaBtn").addEventListener("click", editarNombrePersona);
   document.getElementById("delPersonaBtn").addEventListener("click", eliminarPersona);
   document.getElementById("addSaldoBtn").addEventListener("click", agregarSaldo);
   document.getElementById("delSaldoBtn").addEventListener("click", borrarSaldo);

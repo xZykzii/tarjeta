@@ -59,6 +59,20 @@ test("datos legados se leen y su primer guardado incorpora revisión sin migraci
   assert.deepEqual((await getDoc(usuario(db))).data().items, original.items);
 });
 
+test("guardar un renombre retira el saldo anterior y permite el siguiente guardado", async () => {
+  const original = { ...datos(), personas: ["A", "B"], saldos: { A: 50.5, B: 25 }, revision: 1 };
+  await sembrar(original);
+  const db = dbDe(OWNER);
+  const ref = usuario(db);
+  const renombrado = { ...datos(), personas: ["A. García", "B"], saldos: { "A. García": 50.5, B: 25 } };
+  const base = await guardarConRevision({ db, runTransaction }, ref, baseDocumento(original), renombrado);
+  assert.deepEqual((await getDoc(ref)).data(), { ...renombrado, revision: 2 });
+
+  const conAporte = { ...renombrado, saldos: { ...renombrado.saldos, "A. García": 150.5 } };
+  await guardarConRevision({ db, runTransaction }, ref, base, conAporte);
+  assert.deepEqual((await getDoc(ref)).data(), { ...conAporte, revision: 3 });
+});
+
 test("dos clientes reales concurrentes conservan una escritura y rechazan la base obsoleta", async () => {
   await sembrar(datos());
   const dbA = dbDe(OWNER);
