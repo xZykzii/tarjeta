@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { baseDocumento, guardarConRevision } from "../persistencia-segura.mjs";
+import { baseDocumento, guardarConRevision, normalizarSaldos } from "../persistencia-segura.mjs";
 import { crearPendiente } from "../compras-pendientes.mjs";
 import { resolverCompraRemota } from "../confirmacion-compras.mjs";
 import { crearPlanCuotas } from "../planes-cuotas.mjs";
@@ -50,25 +50,30 @@ beforeEach(async () => { await entorno.clearFirestore(); });
 after(async () => { await entorno?.cleanup(); });
 
 test("datos legados se leen y su primer guardado incorpora revisión sin migración destructiva", async () => {
-  const original = datos([{ item: "Compra histórica", monto: 1000 }]);
+  const original = { ...datos([{ item: "Compra histórica", monto: 1000 }]),
+    tarjetas: ["Miguel", "yo"], tarjetaActiva: "Miguel", saldos: { A: 50.5 } };
   await sembrar(original);
   const db = dbDe(OWNER);
   const base = baseDocumento((await getDoc(usuario(db))).data());
-  const guardada = await guardarConRevision({ db, runTransaction }, usuario(db), base, original);
+  const migrado = { ...original, saldos: normalizarSaldos(original.saldos, original.tarjetas) };
+  const guardada = await guardarConRevision({ db, runTransaction }, usuario(db), base, migrado);
   assert.equal(guardada.revision, 1);
-  assert.deepEqual((await getDoc(usuario(db))).data().items, original.items);
+  assert.deepEqual((await getDoc(usuario(db))).data(), { ...original, saldos: { yo: { A: 50.5 } }, revision: 1 });
 });
 
 test("guardar un renombre retira el saldo anterior y permite el siguiente guardado", async () => {
-  const original = { ...datos(), personas: ["A", "B"], saldos: { A: 50.5, B: 25 }, revision: 1 };
+  const original = { ...datos(), tarjetas: ["Ejemplo", "Otra"], personas: ["A", "B"],
+    saldos: { Ejemplo: { A: 50.5, B: 25 }, Otra: { A: 40 } }, revision: 1 };
   await sembrar(original);
   const db = dbDe(OWNER);
   const ref = usuario(db);
-  const renombrado = { ...datos(), personas: ["A. García", "B"], saldos: { "A. García": 50.5, B: 25 } };
+  const renombrado = { ...datos(), tarjetas: original.tarjetas, personas: ["A. García", "B"],
+    saldos: { Ejemplo: { "A. García": 50.5, B: 25 }, Otra: { "A. García": 40 } } };
   const base = await guardarConRevision({ db, runTransaction }, ref, baseDocumento(original), renombrado);
   assert.deepEqual((await getDoc(ref)).data(), { ...renombrado, revision: 2 });
 
-  const conAporte = { ...renombrado, saldos: { ...renombrado.saldos, "A. García": 150.5 } };
+  const conAporte = { ...renombrado,
+    saldos: { ...renombrado.saldos, Ejemplo: { "A. García": 150.5, B: 25 } } };
   await guardarConRevision({ db, runTransaction }, ref, base, conAporte);
   assert.deepEqual((await getDoc(ref)).data(), { ...conAporte, revision: 3 });
 });

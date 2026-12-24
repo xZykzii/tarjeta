@@ -126,11 +126,11 @@ test("planes individuales variables e interés manual mantienen el contrato al p
   assert.equal(deshacerPagoCompra(item).devuelto, 25);
 });
 
-test("backup v7 conserva ID, origen, planes, pagos y participaciones", () => {
+test("backup v8 conserva ID, origen, planes, pagos y participaciones", () => {
   const item = compra(nuevoPlan(), { pagadas: 1, abonado: 10, eventoOrigenId: "evento_prueba_0001" });
   const datos = { items: [item], personas: ["A"], tarjetas: ["Ejemplo"], tarjetaActiva: "Ejemplo", saldos: { A: 50 }, historial: [] };
   const backup = crearBackup(datos);
-  assert.equal(backup.version, 7);
+  assert.equal(backup.version, 8);
   assert.equal(Object.hasOwn(backup.items[0], "total"), false);
   const restaurada = leerBackup(JSON.parse(JSON.stringify(backup)));
   assert.equal(restaurada.items[0].id, item.id);
@@ -155,7 +155,7 @@ test("backup v6 y listas antiguas mantienen importes y reciben ID estable sin al
 });
 
 test("importación rechaza versiones futuras, IDs repetidos y planes corruptos antes de reemplazar datos", () => {
-  assert.throws(() => leerBackup({ version: 8, items: [] }));
+  assert.throws(() => leerBackup({ version: 9, items: [] }));
   assert.throws(() => normalizarCompras([compra(), compra()]));
   assert.throws(() => compra(nuevoPlan(), { cuotasAsignadas: [40, 30, 30], compraGrupoId: "grupo" }));
   assert.throws(() => normalizarCompra({ monto: "error", totales: 2 }));

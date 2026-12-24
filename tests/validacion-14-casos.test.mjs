@@ -269,7 +269,7 @@ test("Caso 13: Guardar rechaza una base obsoleta antes de escribir", async () =>
 // -------------------------------------------------------------
 // CASO 14: Compatibilidad de backups y exportaciones
 // -------------------------------------------------------------
-test("Caso 14: Compatibilidad de backup v7 y reportes personales seguros", () => {
+test("Caso 14: Compatibilidad de backup v8 y reportes personales seguros", () => {
   const doc = docBase([
     normalizarCompra({
       id: "compra_test_1",
@@ -283,7 +283,7 @@ test("Caso 14: Compatibilidad de backup v7 y reportes personales seguros", () =>
   ]);
 
   const backup = crearBackup(doc);
-  assert.equal(backup.version, 7);
+  assert.equal(backup.version, 8);
   assert.equal(backup.items.length, 1);
 
   const restaurado = leerBackup(backup);

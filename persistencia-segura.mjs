@@ -38,6 +38,45 @@ export function sumarSaldo(saldos, persona, aporte) {
   return validarSaldo(saldo + aporte);
 }
 
+function hasSaldosPorTarjeta(saldos) {
+  return Object.values(saldos).every(isObjeto);
+}
+
+function validarSaldos(saldos, tarjetas) {
+  if (!hasSaldosPorTarjeta(saldos)) {
+    Object.values(saldos).forEach(validarSaldo);
+    return;
+  }
+  for (const [tarjeta, porPersona] of Object.entries(saldos)) {
+    if (!tarjetas.includes(tarjeta)) throw new TypeError("El saldo pertenece a una tarjeta desconocida.");
+    Object.values(porPersona).forEach(validarSaldo);
+  }
+}
+
+export function normalizarSaldos(saldos, tarjetas) {
+  validarSaldos(saldos, tarjetas);
+  if (hasSaldosPorTarjeta(saldos)) return saldos;
+  const tarjeta = tarjetas.find(t => t.toLowerCase() === "yo") ?? tarjetas[0];
+  if (!tarjeta) throw new TypeError("Los saldos anteriores requieren una tarjeta.");
+  return { [tarjeta]: saldos };
+}
+
+export function saldosDeTarjeta(saldos, tarjeta) {
+  return Object.hasOwn(saldos, tarjeta) ? saldos[tarjeta] : {};
+}
+
+export function asignarSaldo(saldos, tarjeta, persona, monto) {
+  return { ...saldos, [tarjeta]: { ...saldosDeTarjeta(saldos, tarjeta), [persona]: validarSaldo(monto) } };
+}
+
+export function cambiarPersonaEnSaldos(saldos, anterior, nombre) {
+  return Object.fromEntries(Object.entries(saldos).map(([tarjeta, porPersona]) => {
+    if (!Object.hasOwn(porPersona, anterior)) return [tarjeta, porPersona];
+    const { [anterior]: monto, ...resto } = porPersona;
+    return [tarjeta, nombre ? { ...resto, [nombre]: monto } : resto];
+  }));
+}
+
 function valorCanonico(valor, profundidad = 0) {
   if (profundidad > MAX_DEPTH) throw new TypeError("Datos demasiado anidados.");
   if (valor === null || typeof valor === "string" || typeof valor === "boolean") return valor;
@@ -96,13 +135,13 @@ export function validarDocumento(datos) {
   if (typeof datos.tarjetaActiva !== "string" || !isObjeto(datos.saldos)) {
     throw new TypeError("Selección o saldos inválidos.");
   }
-  Object.values(datos.saldos).forEach(validarSaldo);
   if (datos.personas.some((p) => typeof p !== "string") ||
       datos.tarjetas.some((t) => typeof t !== "string") ||
       datos.items.some((item) => !isObjeto(item)) ||
       datos.historial.some((evento) => !isObjeto(evento))) {
     throw new TypeError("Contenido de listas inválido.");
   }
+  validarSaldos(datos.saldos, datos.tarjetas);
   return valorCanonico(datos);
 }
 

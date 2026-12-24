@@ -1,7 +1,7 @@
 import { importesDeCompra, recalcularCompra, hasPlanExplicito } from "./cuotas-item.mjs";
-import { validarDocumento } from "./persistencia-segura.mjs";
+import { normalizarSaldos, validarDocumento } from "./persistencia-segura.mjs";
 
-export const BACKUP_VERSION = 7;
+export const BACKUP_VERSION = 8;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,180}$/;
 const ORIGENES = new Set(["manual", "automatico"]);
@@ -122,11 +122,12 @@ export function serializarCompra(item) {
 export function crearBackup(datos) {
   const copia = validarDocumento(datos);
   copia.items = copia.items.map(serializarCompra);
+  copia.saldos = normalizarSaldos(copia.saldos, copia.tarjetas);
   return { version: BACKUP_VERSION, ...copia };
 }
 
 /**
- * Importación v6/anteriores y v7. Se valida todo antes de solicitar confirmar
+ * Importa respaldos actuales y anteriores. Se valida todo antes de confirmar
  * reemplazo o modificar el estado de la app. Una versión futura se rechaza
  * para no eliminar silenciosamente campos que este cliente no comprende.
  */
@@ -150,6 +151,7 @@ export function leerBackup(datos, crearId) {
   if (!contenedor.tarjetas.length || !contenedor.personas.length) {
     throw new TypeError("El backup requiere personas y tarjetas.");
   }
+  contenedor.saldos = normalizarSaldos(contenedor.saldos, contenedor.tarjetas);
   contenedor.items = normalizarCompras(contenedor.items, contenedor.tarjetas[0], crearId);
   if (!contenedor.tarjetas.includes(contenedor.tarjetaActiva)) {
     contenedor.tarjetaActiva = contenedor.tarjetas[0];

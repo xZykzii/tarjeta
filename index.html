@@ -1530,7 +1530,8 @@
                   <button class="btn btn-danger btn-sm btn-icon" id="delPersonaBtn" title="Eliminar persona" aria-label="Eliminar persona">−</button>
                 </div>
                 <div class="persona-balance">
-                  Saldo disponible: <strong>$<span id="saldo-actual-persona">0</span></strong>
+                  Saldo en <span id="saldo-tarjeta">la tarjeta activa</span>:
+                  <strong>$<span id="saldo-actual-persona">0</span></strong>
                 </div>
                 <div class="persona-row">
                   <input id="saldoMonto" type="number" min="0" step="1"
@@ -1689,13 +1690,24 @@
   </div><!-- /contenido -->
 </main>
 
+<script type="importmap">
+  {
+    "imports": {
+      "./persistencia-segura.mjs": "./persistencia-segura.mjs?v=32",
+      "./datos-compras.mjs": "./datos-compras.mjs?v=32"
+    }
+  }
+</script>
 <script type="module">
   import {
     calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
     filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
-  } from "./logic.mjs?v=31";
+  } from "./logic.mjs?v=32";
   import { generarPdfGeneral, generarPdfPersona } from "./pdf-export.mjs";
-  import { guardarConRevision, validarDocumento, saldoDe, sumarSaldo } from "./persistencia-segura.mjs?v=31";
+  import {
+    guardarConRevision, validarDocumento, saldoDe, sumarSaldo, saldosDeTarjeta,
+    normalizarSaldos, asignarSaldo, cambiarPersonaEnSaldos
+  } from "./persistencia-segura.mjs";
   import { crearControlGuardado } from "./ui-guardado.mjs";
   import {
     abonoDeCompra, restanteCuotaDe, pagadoDeCompra, recalcularCompra, totalContratoDe,
@@ -1785,7 +1797,8 @@
   function aplicarDocumentoConfirmado(datos) {
     items = normalizarCompras(datos.items, datos.tarjetas[0]);
     tarjetas = datos.tarjetas; personas = datos.personas;
-    tarjetaActiva = datos.tarjetaActiva; saldos = datos.saldos; historial = datos.historial;
+    tarjetaActiva = datos.tarjetaActiva; historial = datos.historial;
+    saldos = normalizarSaldos(datos.saldos, tarjetas);
     controlGuardado.cargar(datos);
     renderCardTabs(); renderPersonaSelect(); renderTabla(); updateSaldoUI();
   }
@@ -2081,7 +2094,8 @@
     return recalcularCompra(it);
   }
   function updateSaldoUI() {
-    const s = personaSeleccionada ? saldoDe(saldos, personaSeleccionada) : 0;
+    const s = personaSeleccionada ? saldoDe(saldosDeTarjeta(saldos, tarjetaActiva), personaSeleccionada) : 0;
+    document.getElementById("saldo-tarjeta").textContent = tarjetaActiva || "la tarjeta activa";
     document.getElementById("saldo-actual-persona").textContent = fmt(s);
   }
 
@@ -2199,11 +2213,11 @@
       switch (e.tipo) {
         case "saldo":
           icon = "💰"; cls = "hist-saldo";
-          desc = `<strong>${escapeHtml(e.persona)}</strong> — Saldo agregado: <strong>$${fmt(e.monto)}</strong>`;
+          desc = `<strong>${escapeHtml(e.persona)}</strong> — Saldo agregado: <strong>$${fmt(e.monto)}</strong>${e.tarjeta ? ` · <em>${escapeHtml(e.tarjeta)}</em>` : ""}`;
           break;
         case "saldo_borrado":
           icon = "🗑️"; cls = "hist-danger";
-          desc = `<strong>${escapeHtml(e.persona)}</strong> — Saldo eliminado`;
+          desc = `<strong>${escapeHtml(e.persona)}</strong> — Saldo eliminado${e.tarjeta ? ` · <em>${escapeHtml(e.tarjeta)}</em>` : ""}`;
           break;
         case "compra_cuotas": {
           icon = "📅"; cls = "hist-compra";
@@ -2327,7 +2341,7 @@
         tarjetas      = d.tarjetas     || [];
         personas      = d.personas     || [];
         tarjetaActiva = d.tarjetaActiva || (tarjetas[0] || "");
-        saldos        = (d.saldos && typeof d.saldos === "object") ? d.saldos : {};
+        saldos        = normalizarSaldos(d.saldos ?? {}, tarjetas.length ? tarjetas : ["Tarjeta 1"]);
         historial     = Array.isArray(d.historial) ? d.historial : [];
       } else {
         controlGuardado.cargar(null);
@@ -2380,7 +2394,7 @@
       tab.addEventListener("click", async () => {
         tarjetaActiva = t;
         showLoading(); try { await save(); } finally { hideLoading(); }
-        renderCardTabs(); renderTabla();
+        renderCardTabs(); renderTabla(); updateSaldoUI();
       });
       row.appendChild(tab);
     });
@@ -2928,7 +2942,7 @@
       divA.className = "row-actions";
 
       // Si el saldo no alcanza la cuota completa, el botón ofrece abonar una parte
-      const dispPersona = saldoDe(saldos, it.persona);
+      const dispPersona = saldoDe(saldosDeTarjeta(saldos, it.tarjeta), it.persona);
       const esAbono     = !isDone && dispPersona > 0 && dispPersona < restante;
 
       const btnPagar = document.createElement("button");
@@ -3178,8 +3192,8 @@
       : "Ítem actualizado.", abonoPerdido ? "info" : "success");
   }
 
-  function saldoConAporte(persona, aporte) {
-    try { return sumarSaldo(saldos, persona, aporte); }
+  function saldoConAporte(tarjeta, persona, aporte) {
+    try { return sumarSaldo(saldosDeTarjeta(saldos, tarjeta), persona, aporte); }
     catch (error) {
       console.error("No se pudo calcular el saldo.", error);
       toast("El saldo o el importe no es válido. Revisa los datos antes de continuar.", "error");
@@ -3189,37 +3203,68 @@
 
   async function agregarSaldo() {
     if (!requireLogin()) return;
+    const tarjeta = tarjetaActiva;
+    const persona = personaSeleccionada;
     const input = document.getElementById("saldoMonto");
     const val   = Number(input.value);
     if (!Number.isSafeInteger(val) || val <= 0) { toast("Ingresa un monto entero válido en pesos.", "error"); return; }
-    const nuevoSaldo = saldoConAporte(personaSeleccionada, val);
+    const nuevoSaldo = saldoConAporte(tarjeta, persona, val);
     if (nuevoSaldo === null) return;
-    saldos = { ...saldos, [personaSeleccionada]: nuevoSaldo };
+    saldos = asignarSaldo(saldos, tarjeta, persona, nuevoSaldo);
     input.value = "";
-    logEvento("saldo", { persona: personaSeleccionada, monto: val });
+    logEvento("saldo", { persona, tarjeta, monto: val });
     showLoading(); try { await save(); } finally { hideLoading(); }
-    updateSaldoUI();
-    toast(`$${fmt(val)} agregado a ${personaSeleccionada}.`);
+    updateSaldoUI(); renderTabla();
+    toast(`$${fmt(val)} agregado a ${persona} en ${tarjeta}.`);
   }
 
   async function borrarSaldo() {
     if (!requireLogin()) return;
+    const uid = currentUser.uid;
+    const tarjeta = tarjetaActiva;
+    const persona = personaSeleccionada;
     const ok = await showModal({
       title: "Borrar saldo",
-      body: `¿Eliminar todo el saldo de <strong>${escapeHtml(personaSeleccionada)}</strong>?`,
+      body: `¿Eliminar el saldo de <strong>${escapeHtml(persona)}</strong> en <strong>${escapeHtml(tarjeta)}</strong>?`,
       icon: "⚠️", iconType: "danger",
       confirm: "Borrar", cancel: "Cancelar", danger: true
     });
-    if (!ok) return;
-    logEvento("saldo_borrado", { persona: personaSeleccionada });
-    saldos = { ...saldos, [personaSeleccionada]: 0 };
+    if (!ok || currentUser?.uid !== uid || !requireLogin()) return;
+    if (!tarjetas.includes(tarjeta) || !personas.includes(persona)) return;
+    logEvento("saldo_borrado", { persona, tarjeta });
+    saldos = asignarSaldo(saldos, tarjeta, persona, 0);
     showLoading(); try { await save(); } finally { hideLoading(); }
-    updateSaldoUI(); toast(`Saldo de ${personaSeleccionada} eliminado.`, "info");
+    updateSaldoUI(); renderTabla();
+    toast(`Saldo de ${persona} en ${tarjeta} eliminado.`, "info");
+  }
+
+  async function solicitarAbono(it, disponible, restante, abonado) {
+    const valor = await showModal({
+      title: "Pago parcial",
+      body: `El saldo de <strong>${escapeHtml(it.persona)}</strong> en <strong>${escapeHtml(it.tarjeta)}</strong> no alcanza para cubrir la cuota.<br>
+        Disponible: <strong>$${fmt(disponible)}</strong> · Falta por pagar: <strong>$${fmt(restante)}</strong>
+        ${abonado ? `<br>Ya abonado a esta cuota: <strong>$${fmt(abonado)}</strong>` : ""}
+        <br><br>¿Cuánto quieres abonar? Queda debiendo la diferencia.`,
+      icon: "💸", iconType: "info",
+      confirm: "Abonar", cancel: "Cancelar",
+      prompt: "Monto a abonar", promptType: "number",
+      promptValue: disponible, promptMax: disponible
+    });
+    if (valor === false || valor === null) return null;
+    const monto = Number(valor);
+    if (!Number.isFinite(monto) || monto <= 0 || monto > Number.MAX_SAFE_INTEGER ||
+        (hasPlanExplicito(it) && !Number.isSafeInteger(monto))) {
+      toast("Monto inválido para este plan.", "error"); return null;
+    }
+    if (monto > disponible) {
+      toast("No hay saldo suficiente para ese abono.", "error"); return null;
+    }
+    return monto;
   }
 
   async function pagarCuota(idx) {
     const it = items[idx]; if (!it || it.pagadas >= it.totales) return;
-    const disp     = saldoDe(saldos, it.persona);
+    const disp     = saldoDe(saldosDeTarjeta(saldos, it.tarjeta), it.persona);
     const abonado  = abonoDe(it);
     const restante = restanteCuota(it);
 
@@ -3229,60 +3274,37 @@
     if (disp <= 0) {
       await showModal({
         title: "Sin saldo",
-        body: `<strong>${escapeHtml(it.persona)}</strong> no tiene saldo disponible.<br>
+        body: `<strong>${escapeHtml(it.persona)}</strong> no tiene saldo disponible en <strong>${escapeHtml(it.tarjeta)}</strong>.<br>
           Falta por pagar de esta cuota: <strong>$${fmt(restante)}</strong>`,
         icon: "⚠️", iconType: "danger", confirm: "Entendido"
       });
       return;
     }
 
-    // Saldo insuficiente: se ofrece abonar una parte y quedar debiendo el resto
-    if (disp < restante) {
-      const val = await showModal({
-        title: "Pago parcial",
-        body: `<strong>${escapeHtml(it.persona)}</strong> no alcanza a cubrir la cuota completa.<br>
-          Disponible: <strong>$${fmt(disp)}</strong> · Falta por pagar: <strong>$${fmt(restante)}</strong>
-          ${abonado ? `<br>Ya abonado a esta cuota: <strong>$${fmt(abonado)}</strong>` : ""}
-          <br><br>¿Cuánto quieres abonar? Queda debiendo la diferencia.`,
-        icon: "💸", iconType: "info",
-        confirm: "Abonar", cancel: "Cancelar",
-        prompt: "Monto a abonar", promptType: "number",
-        promptValue: disp, promptMax: disp
+    const isParcial = disp < restante;
+    const monto = isParcial ? await solicitarAbono(it, disp, restante, abonado) : restante;
+    if (monto === null) return;
+    const pago = registrarPagoCompra(it, monto);
+    saldos = asignarSaldo(saldos, it.tarjeta, it.persona, disp - pago.pagadoAhora);
+    Object.assign(it, pago.compra);
+    it.completedAt = it.pagadas >= it.totales ? Date.now() : null;
+    const evento = {
+      compraId: it.id, persona: it.persona, item: it.item,
+      cuota: pago.cuota, totales: it.totales, tarjeta: it.tarjeta
+    };
+    if (isParcial) {
+      logEvento("abono", { ...evento, monto, abonado: it.abonado, restante: restanteCuota(it) });
+    } else {
+      logEvento(it.pagoUnico ? "pago_unico" : "pago_cuota", {
+        ...evento, monto: importeCuota(it, pago.cuota), pagadoAhora: restante, abonoPrevio: abonado
       });
-      if (val === false || val === null) return;
-      const monto = Number(val);
-      if (!Number.isFinite(monto) || monto <= 0 || monto > Number.MAX_SAFE_INTEGER ||
-          (hasPlanExplicito(it) && !Number.isSafeInteger(monto))) {
-        toast("Monto inválido para este plan.", "error"); return;
-      }
-      if (monto > disp)                { toast("No hay saldo suficiente para ese abono.", "error"); return; }
-
-      saldos = { ...saldos, [it.persona]: disp - monto };
-      const pagoParcial = registrarPagoCompra(it, monto);
-      Object.assign(it, pagoParcial.compra);
-      logEvento("abono", {
-        compraId: it.id, persona: it.persona, item: it.item, monto,
-        abonado: it.abonado, restante: restanteCuota(it),
-        cuota: pagoParcial.cuota, totales: it.totales, tarjeta: it.tarjeta
-      });
-      showLoading(); try { await save(); } finally { hideLoading(); }
-      updateSaldoUI(); renderTabla();
+    }
+    showLoading(); try { await save(); } finally { hideLoading(); }
+    updateSaldoUI(); renderTabla();
+    if (isParcial) {
       toast(`Abono de $${fmt(monto)} registrado. Queda debiendo $${fmt(restanteCuota(it))} de esta cuota.`, "info");
       return;
     }
-
-    // Saldo suficiente: se completa la cuota (descontando lo ya abonado)
-    saldos = { ...saldos, [it.persona]: disp - restante };
-    const pago = registrarPagoCompra(it, restante);
-    Object.assign(it, pago.compra);
-    it.completedAt = it.pagadas >= it.totales ? Date.now() : null;
-    logEvento(it.pagoUnico ? "pago_unico" : "pago_cuota", {
-      compraId: it.id, persona: it.persona, item: it.item, monto: importeCuota(it, pago.cuota),
-      pagadoAhora: restante, abonoPrevio: abonado,
-      cuota: pago.cuota, totales: it.totales, tarjeta: it.tarjeta
-    });
-    showLoading(); try { await save(); } finally { hideLoading(); }
-    updateSaldoUI(); renderTabla();
     toast(it.pagadas >= it.totales
       ? `¡${it.item} completamente pagado! 🎉`
       : it.pagoUnico ? "Pago único registrado." : `Cuota pagada. Quedan ${it.totales - it.pagadas}.`);
@@ -3294,9 +3316,9 @@
 
     // Lo último que se hizo fue un abono parcial: se devuelve ese abono
     if (abonado > 0) {
-      const nuevoSaldo = saldoConAporte(it.persona, abonado);
+      const nuevoSaldo = saldoConAporte(it.tarjeta, it.persona, abonado);
       if (nuevoSaldo === null) return;
-      saldos = { ...saldos, [it.persona]: nuevoSaldo };
+      saldos = asignarSaldo(saldos, it.tarjeta, it.persona, nuevoSaldo);
       it.abonado = 0;
       recalcItem(it);
       logEvento("deshacer_abono", {
@@ -3312,9 +3334,9 @@
     if (it.pagadas <= 0) return;
     const cuotaDeshecha = ultimaCuotaPagadaNumero(it);
     const deshecho = deshacerPagoCompra(it);
-    const nuevoSaldo = saldoConAporte(it.persona, deshecho.devuelto);
+    const nuevoSaldo = saldoConAporte(it.tarjeta, it.persona, deshecho.devuelto);
     if (nuevoSaldo === null) return;
-    saldos = { ...saldos, [it.persona]: nuevoSaldo };
+    saldos = asignarSaldo(saldos, it.tarjeta, it.persona, nuevoSaldo);
     Object.assign(it, deshecho.compra);
     if (it.pagadas < it.totales) it.completedAt = null;
     logEvento("deshacer_cuota", {
@@ -3363,7 +3385,7 @@
     if (tarjetas.includes(n)) { toast("Esa tarjeta ya existe.", "error"); return; }
     tarjetas.push(n); tarjetaActiva = n;
     showLoading(); try { await save(); } finally { hideLoading(); }
-    renderCardTabs(); renderTabla(); toast(`Tarjeta "${n}" creada.`);
+    renderCardTabs(); renderTabla(); updateSaldoUI(); toast(`Tarjeta "${n}" creada.`);
   }
 
   async function eliminarTarjeta() {
@@ -3372,17 +3394,18 @@
     const n = items.filter(it => it.tarjeta === tarjetaActiva).length;
     const ok = await showModal({
       title: `Eliminar "${tarjetaActiva}"`,
-      body: `Se eliminarán también los <strong>${n} ítem${n !== 1 ? "s" : ""}</strong> asociados.`,
+      body: `Se eliminarán también los <strong>${n} ítem${n !== 1 ? "s" : ""}</strong> y los saldos asociados a esta tarjeta.`,
       icon: "⚠️", iconType: "danger",
       confirm: "Eliminar", cancel: "Cancelar", danger: true
     });
     if (!ok) return;
     items    = items.filter(it => it.tarjeta !== tarjetaActiva);
     tarjetas = tarjetas.filter(t => t !== tarjetaActiva);
+    delete saldos[tarjetaActiva];
     if (!tarjetas.length) tarjetas = ["Tarjeta 1"];
     tarjetaActiva = tarjetas[0];
     showLoading(); try { await save(); } finally { hideLoading(); }
-    renderCardTabs(); renderTabla(); toast("Tarjeta eliminada.", "info");
+    renderCardTabs(); renderTabla(); updateSaldoUI(); toast("Tarjeta eliminada.", "info");
   }
 
   async function añadirPersona() {
@@ -3394,7 +3417,6 @@
     if (!n) return;
     if (personas.includes(n)) { toast("Esa persona ya existe.", "error"); return; }
     personas.push(n);
-    if (!Object.hasOwn(saldos, n)) saldos = { ...saldos, [n]: 0 };
     personaSeleccionada = n;
     showLoading(); try { await save(); } finally { hideLoading(); }
     renderPersonaSelect(); toast(`Persona "${n}" agregada.`);
@@ -3405,14 +3427,14 @@
     if (personas.length <= 1) { toast("Debe quedar al menos una persona.", "error"); return; }
     const ok = await showModal({
       title: `Eliminar "${personaSeleccionada}"`,
-      body: "Se eliminará de la lista. Los ítems existentes mantienen el nombre.",
+      body: "Se eliminarán la persona de la lista y sus saldos en todas las tarjetas. Sus ítems mantienen el nombre.",
       icon: "⚠️", iconType: "danger",
       confirm: "Eliminar", cancel: "Cancelar", danger: true
     });
     if (!ok) return;
     personas = personas.filter(p => p !== personaSeleccionada);
-    delete saldos[personaSeleccionada];
-    if (!personas.length) { personas = ["Persona 1"]; saldos["Persona 1"] = 0; }
+    saldos = cambiarPersonaEnSaldos(saldos, personaSeleccionada);
+    if (!personas.length) personas = ["Persona 1"];
     personaSeleccionada = personas[0];
     showLoading(); try { await save(); } finally { hideLoading(); }
     renderPersonaSelect(); toast("Persona eliminada.", "info");
@@ -3426,7 +3448,7 @@
     if (Object.hasOwn(Object.prototype, nombre) || /^__.*__$/.test(nombre)) {
       return "Este nombre está reservado. Escribe otro.";
     }
-    if (personas.includes(nombre) || Object.hasOwn(saldos, nombre) ||
+    if (personas.includes(nombre) || Object.values(saldos).some(porPersona => Object.hasOwn(porPersona, nombre)) ||
         items.some(it => it.persona === nombre) || historial.some(ev => ev.persona === nombre)) {
       return "Ese nombre ya está asociado a otra persona. Escribe otro.";
     }
@@ -3451,10 +3473,7 @@
     personas = personas.map(persona => persona === anterior ? nombre : persona);
     items = items.map(cambiarPersona);
     historial = historial.map(cambiarPersona);
-    if (Object.hasOwn(saldos, anterior)) {
-      saldos = { ...saldos, [nombre]: saldos[anterior] };
-      delete saldos[anterior];
-    }
+    saldos = cambiarPersonaEnSaldos(saldos, anterior, nombre);
     personaSeleccionada = nombre;
     showLoading(); try { await save(); } finally { hideLoading(); }
     if (currentUser?.uid !== uid) return;

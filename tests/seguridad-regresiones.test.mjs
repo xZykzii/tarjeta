@@ -3,12 +3,18 @@ import { analizarAuditoria, validarVersionesWeb } from "../scripts/verificar-dep
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { validarDocumento, saldoDe, sumarSaldo, guardarConRevision, baseDocumento } from "../persistencia-segura.mjs";
+import {
+  validarDocumento, saldoDe, sumarSaldo, guardarConRevision, baseDocumento,
+  saldosDeTarjeta, asignarSaldo, cambiarPersonaEnSaldos
+} from "../persistencia-segura.mjs";
 import { leerBackup, crearBackup } from "../datos-compras.mjs";
 import { crearPlanCuotas } from "../planes-cuotas.mjs";
 import { repartirPlanCuotas } from "../reparto-compras.mjs";
 import { normalizarCompra } from "../datos-compras.mjs";
-import { registrarPagoCompra, deshacerPagoCompra, pagadoDeCompra, totalContratoDe } from "../cuotas-item.mjs";
+import {
+  registrarPagoCompra, deshacerPagoCompra, pagadoDeCompra, totalContratoDe, abonoDeCompra, restanteCuotaDe,
+  proximaCuotaNumero, ultimaCuotaPagadaNumero, importeCuota, recalcularCompra
+} from "../cuotas-item.mjs";
 import { jsPDF } from "jspdf";
 import { crearReportePersona, crearReporteGeneral } from "../logic.mjs";
 import { generarPdfPersona, generarPdfGeneral } from "../pdf-export.mjs";
@@ -29,10 +35,11 @@ function funcion(nombre, isAsync = false) {
 
 function contextoSaldo(saldo, entrada) {
   const contexto = vm.createContext({
-    saldos: { A: saldo }, personaSeleccionada: "A", saldoDe, sumarSaldo,
+    saldos: { yo: { A: saldo }, Miguel: { A: 25 } },
+    personaSeleccionada: "A", tarjetaActiva: "yo", saldoDe, sumarSaldo, saldosDeTarjeta, asignarSaldo,
     input: { value: entrada }, avisos: [], eventos: [], guardados: 0,
     requireLogin: () => true, console: { error() {} },
-    showLoading() {}, hideLoading() {}, updateSaldoUI() {}, fmt: String,
+    showLoading() {}, hideLoading() {}, updateSaldoUI() {}, renderTabla() {}, fmt: String,
     document: { getElementById() { return contexto.input; } },
     toast(mensaje, tipo) { contexto.avisos.push({ mensaje, tipo }); },
     logEvento(tipo, datos) { contexto.eventos.push({ tipo, ...datos }); },
@@ -64,15 +71,19 @@ test("saldo ausente equivale a cero, pero las propiedades heredadas no son saldo
   assert.equal(saldoDe(especiales, "__proto__"), 100);
   assert.equal(sumarSaldo(especiales, "constructor", 25), 75);
   assert.equal(especiales.constructor, 50);
+  assert.equal(saldoDe(saldosDeTarjeta({}, "constructor"), "A"), 0);
+  const separados = asignarSaldo({}, "__proto__", "__proto__", 25);
+  assert.equal(saldoDe(saldosDeTarjeta(separados, "__proto__"), "__proto__"), 25);
 });
 
 test("100 + 50 suma 150 en el manejador real de la interfaz", async () => {
   const contexto = contextoSaldo(100, "50");
   await contexto.ejecutar();
-  assert.equal(contexto.saldos.A, 150);
+  assert.deepEqual(contexto.saldos, { yo: { A: 150 }, Miguel: { A: 25 } });
   assert.equal(contexto.guardados, 1);
   assert.equal(contexto.input.value, "");
   assert.equal(contexto.eventos[0].monto, 50);
+  assert.equal(contexto.eventos[0].tarjeta, "yo");
 });
 
 test("entrada fraccionaria, no numérica o desbordada no modifica saldo, historial ni guardado", async () => {
@@ -80,7 +91,7 @@ test("entrada fraccionaria, no numérica o desbordada no modifica saldo, histori
     ["100", "50"], [Number.MAX_SAFE_INTEGER, "1"], [100, "9007199254740992"]]) {
     const contexto = contextoSaldo(saldo, entrada);
     await contexto.ejecutar();
-    assert.equal(contexto.saldos.A, saldo);
+    assert.equal(contexto.saldos.yo.A, saldo);
     assert.equal(contexto.input.value, entrada);
     assert.equal(contexto.guardados, 0);
     assert.equal(contexto.eventos.length, 0);
@@ -88,28 +99,64 @@ test("entrada fraccionaria, no numérica o desbordada no modifica saldo, histori
   }
   for (const entrada of ["50.5", "50abc", "9007199254740992"]) {
     const contexto = vm.createContext({
-      items: [{ persona: "A", pagadas: 0, totales: 1 }], saldos: { A: 100 },
-      saldoDe, abonoDe: () => 0, restanteCuota: () => 200, hasPlanExplicito: () => true,
+      items: [{ persona: "A", tarjeta: "yo", pagadas: 0, totales: 1 }], saldos: { yo: { A: 100 } },
+      saldoDe, saldosDeTarjeta, abonoDe: () => 0, restanteCuota: () => 200, hasPlanExplicito: () => true,
       fmt: String, escapeHtml: String, showModal: async () => entrada,
       toast() {}, registrarPagoCompra() { assert.fail("No debe registrar un importe inválido"); }
     });
-    vm.runInContext(`${funcion("pagarCuota", true)}; globalThis.ejecutar = pagarCuota;`, contexto);
+    vm.runInContext(`${funcion("solicitarAbono", true)}\n${funcion("pagarCuota", true)}; globalThis.ejecutar = pagarCuota;`, contexto);
     await contexto.ejecutar(0);
-    assert.equal(contexto.saldos.A, 100);
+    assert.equal(contexto.saldos.yo.A, 100);
     assert.equal(contexto.items[0].pagadas, 0);
   }
 });
 
-test("backups v6 y v7 conservan saldos válidos e históricos sin conversión silenciosa", () => {
+test("backups v6 y v7 asignan los saldos históricos a yo aunque Miguel esté activa", () => {
   for (const version of [6, 7]) {
-    const entrada = { version, ...documento({ A: 100.5, Reserva: Number.MAX_SAFE_INTEGER }) };
+    const entrada = { version, ...documento({ A: 100.5, Reserva: Number.MAX_SAFE_INTEGER }),
+      tarjetas: ["Miguel", "yo"], tarjetaActiva: "Miguel" };
     entrada.historial.push({ tipo: "saldo", persona: "A", monto: 100, fecha: 1 });
     const copia = structuredClone(entrada);
     const salida = leerBackup(entrada);
-    assert.deepEqual(salida.saldos, entrada.saldos);
+    assert.deepEqual(salida.saldos, { yo: entrada.saldos });
     assert.deepEqual(crearBackup(salida).historial, entrada.historial);
     assert.deepEqual(entrada, copia);
   }
+});
+
+test("backup conserva saldos aislados y rechaza mapas mixtos, ajenos o inválidos", () => {
+  const datos = { ...documento(), tarjetas: ["yo", "Miguel"], tarjetaActiva: "Miguel",
+    saldos: { yo: { A: 50.5 }, Miguel: { A: 25 } } };
+  assert.deepEqual(leerBackup(crearBackup(datos)), datos);
+  assert.deepEqual(cambiarPersonaEnSaldos(datos.saldos, "A", "B"), { yo: { B: 50.5 }, Miguel: { B: 25 } });
+  assert.deepEqual(cambiarPersonaEnSaldos(datos.saldos, "A"), { yo: {}, Miguel: {} });
+  for (const saldos of [{ yo: { A: 1 }, A: 3 }, { Ajena: { A: 3 } }, { yo: { A: "50" } }]) {
+    assert.throws(() => validarDocumento({ ...datos, saldos }), /saldo/i);
+  }
+});
+
+test("pago, abono, deshacer y borrar operan sobre el saldo de su tarjeta", async () => {
+  const contexto = contextoSaldo(100, "");
+  const compra = tarjeta => normalizarCompra({ id: tarjeta, persona: "A", tarjeta, monto: 50, totales: 2 });
+  Object.assign(contexto, {
+    items: [compra("yo"), compra("Miguel")], currentUser: { uid: "prueba" }, tarjetas: ["yo", "Miguel"],
+    personas: ["A"], escapeHtml: String, abonoDe: abonoDeCompra, restanteCuota: restanteCuotaDe,
+    registrarPagoCompra, deshacerPagoCompra, importeCuota, proximaCuotaNumero, ultimaCuotaPagadaNumero,
+    recalcItem: recalcularCompra, hasPlanExplicito: () => false, showModal: async () => 25, renderTabla() {}
+  });
+  vm.runInContext(["solicitarAbono", "pagarCuota", "deshacerCuota", "borrarSaldo"].map(n => funcion(n, true)).join("\n") +
+    "\nObject.assign(globalThis, { pagarCuota, deshacerCuota, borrarSaldo });", contexto);
+  await contexto.pagarCuota(0);
+  assert.deepEqual(contexto.saldos, { yo: { A: 50 }, Miguel: { A: 25 } });
+  await contexto.pagarCuota(1);
+  assert.deepEqual(contexto.saldos, { yo: { A: 50 }, Miguel: { A: 0 } });
+  assert.equal(contexto.items[1].abonado, 25);
+  await contexto.deshacerCuota(1);
+  await contexto.deshacerCuota(0);
+  assert.deepEqual(contexto.saldos, { yo: { A: 100 }, Miguel: { A: 25 } });
+  contexto.tarjetaActiva = "Miguel";
+  await contexto.borrarSaldo();
+  assert.deepEqual(contexto.saldos, { yo: { A: 100 }, Miguel: { A: 0 } });
 });
 
 test("deshacer una cuota histórica decimal conserva el saldo sin convertirlo a texto ni redondear", () => {
@@ -120,7 +167,7 @@ test("deshacer una cuota histórica decimal conserva el saldo sin convertirlo a 
   assert.equal(sumarSaldo({ A: 1.25 }, "A", reverso.devuelto), 11.75);
   assert.throws(() => sumarSaldo({ A: Number.MAX_SAFE_INTEGER }, "A", 0.25), /límite/);
   const doc = documento({ A: 11.75 });
-  assert.deepEqual(leerBackup(crearBackup(doc)).saldos, doc.saldos);
+  assert.deepEqual(leerBackup(crearBackup(doc)).saldos, { Ejemplo: doc.saldos });
 });
 
 test("historial escapa campos importados de texto y campos numéricos sin interpretar marcado", () => {
