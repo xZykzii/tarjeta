@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   calcularMontoExigibleMes, crearAgenda, crearReporteGeneral, crearReportePersona,
-  filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas
+  filtrarItems, proximosHitosCiclo, resumirTarjeta, proyectarCuotas, prepararAbonoMensual
 } from "../logic.mjs";
 import { crearPlanCuotas } from "../planes-cuotas.mjs";
 
@@ -70,6 +70,48 @@ test("omite una cuota que comienza el mes siguiente", () => {
     calcularMontoExigibleMes(item, new Date(2026, 8, 30), vencimientoMensual),
     0
   );
+});
+
+test("un abono de $5.000 baja el pendiente mensual de $77.114 a $72.114", () => {
+  const hoy = new Date(2026, 11, 24);
+  const diciembre = { monto: 75114, totales: 1, pagadas: 0, fechaCompra: "2026-12-01" };
+  const atraso = { monto: 2000, totales: 1, pagadas: 0, fechaCompra: "2026-11-01" };
+  const futuro = { monto: 18000, totales: 1, pagadas: 0, fechaCompra: "2026-12-10" };
+  const compras = [diciembre, futuro, atraso];
+  const mensual = items => items.reduce((suma, item) => suma + calcularMontoExigibleMes(item, hoy, vencimientoMensual), 0);
+  assert.equal(mensual(compras), 77114);
+
+  const abono = prepararAbonoMensual(compras, 5000, hoy, vencimientoMensual);
+  assert.equal(abono.aplicado, 5000);
+  assert.deepEqual(abono.pagos.map(({ item, pago }) => [item.fechaCompra, pago.pagadoAhora]), [
+    ["2026-11-01", 2000], ["2026-12-01", 3000]
+  ]);
+  const cambios = new Map(abono.pagos.map(({ item, pago }) => [item, pago.compra]));
+  assert.equal(mensual(compras.map(item => cambios.get(item) ?? item)), 72114);
+  assert.equal(mensual(compras), 77114);
+});
+
+test("el abono mensual se limita a cuotas con vencimiento hasta este mes", () => {
+  const hoy = new Date(2026, 11, 24);
+  const planCuotas = crearPlanCuotas({
+    modalidad: "personalizadas", montoOriginal: 11000, numeroCuotas: 3, cuotas: [2000, 3000, 6000]
+  });
+  const compra = { planCuotas, totales: 3, pagadas: 0, abonado: 500, fechaCompra: "2026-11-01" };
+  const sinFecha = { monto: 3000, totales: 1, pagadas: 0, fechaCompra: null };
+  const abono = prepararAbonoMensual([compra, sinFecha], 20000, hoy, vencimientoMensual);
+  assert.equal(abono.aplicado, 4500);
+  assert.deepEqual(abono.pagos.map(({ pago }) => [pago.cuota, pago.pagadoAhora]), [[1, 1500], [2, 3000]]);
+  assert.equal(calcularMontoExigibleMes(abono.pagos.at(-1).pago.compra, hoy, vencimientoMensual), 0);
+});
+
+test("los importes decimales legados conservan el remanente del saldo antes de un plan exacto", () => {
+  const hoy = new Date(2026, 11, 24);
+  const antiguo = { monto: 500.5, totales: 1, pagadas: 0, fechaCompra: "2026-11-01" };
+  const planCuotas = crearPlanCuotas({ modalidad: "una_cuota", montoOriginal: 1000, numeroCuotas: 1 });
+  const actual = { planCuotas, totales: 1, pagadas: 0, fechaCompra: "2026-12-01" };
+  const abono = prepararAbonoMensual([actual, antiguo], 1000, hoy, vencimientoMensual);
+  assert.deepEqual(abono.pagos.map(({ pago }) => pago.pagadoAhora), [500.5, 499]);
+  assert.equal(abono.aplicado, 999.5);
 });
 
 test("resume toda la tarjeta sin depender del subconjunto visible", () => {

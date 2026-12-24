@@ -1,6 +1,7 @@
 import {
   totalContratoDe, proximaCuotaNumero, importeCuota, restanteCuotaDe,
-  montoExigibleHasta, resumenImportesCompra, importesDeCompra, abonoDeCompra
+  montoExigibleHasta, resumenImportesCompra, importesDeCompra, abonoDeCompra,
+  hasPlanExplicito, registrarPagoCompra
 } from "./cuotas-item.mjs";
 
 export function proximaFechaDia(hoy, dia) {
@@ -93,18 +94,21 @@ export function filtrarItems(items, texto, estado, estadoDe) {
   });
 }
 
-export function calcularMontoExigibleMes(item, hoy, vencimientoDe) {
-  const totales = Math.max(1, Number(item.totales) || 1);
-  if (!proximaCuotaNumero(item)) return 0;
-
+function finDelMes(hoy) {
   const fechaReferencia = hoy instanceof Date && !Number.isNaN(hoy.getTime())
     ? hoy
     : new Date();
-  const finDeMes = new Date(
+  return new Date(
     fechaReferencia.getFullYear(),
     fechaReferencia.getMonth() + 1,
     0
   );
+}
+
+export function calcularMontoExigibleMes(item, hoy, vencimientoDe) {
+  const totales = Math.max(1, Number(item.totales) || 1);
+  if (!proximaCuotaNumero(item)) return 0;
+  const finDeMes = finDelMes(hoy);
   let cuotasExigibles = 0;
 
   for (let numero = 1; numero <= totales; numero++) {
@@ -117,6 +121,36 @@ export function calcularMontoExigibleMes(item, hoy, vencimientoDe) {
   }
 
   return montoExigibleHasta(item, cuotasExigibles);
+}
+
+function cuotasConVencimientoDelMes(items, hoy, vencimientoDe) {
+  const fin = finDelMes(hoy);
+  return items.flatMap((item, indice) => importesDeCompra(item).flatMap((importe, posicion) => {
+    const cuota = posicion + 1;
+    if (cuota <= item.pagadas || importe <= 0) return [];
+    const fecha = vencimientoDe(item.fechaCompra, cuota);
+    if (!(fecha instanceof Date) || !Number.isFinite(fecha.getTime()) || fecha > fin) return [];
+    return [{ indice, cuota, fecha }];
+  })).sort((a, b) => a.fecha - b.fecha || a.indice - b.indice || a.cuota - b.cuota);
+}
+
+export function prepararAbonoMensual(items, monto, hoy, vencimientoDe) {
+  if (!Number.isSafeInteger(monto) || monto <= 0) throw new TypeError("Monto de abono inválido.");
+  const actualizados = new Map();
+  const pagos = [];
+  let restante = monto;
+  for (const { indice, cuota } of cuotasConVencimientoDelMes(items, hoy, vencimientoDe)) {
+    if (restante <= 0) break;
+    const original = items[indice];
+    const item = actualizados.get(indice) ?? original;
+    const disponible = hasPlanExplicito(item) ? Math.floor(restante) : restante;
+    if (disponible <= 0 || cuota !== proximaCuotaNumero(item)) continue;
+    const pago = registrarPagoCompra(item, disponible);
+    pagos.push({ item: original, pago });
+    actualizados.set(indice, pago.compra);
+    restante -= pago.pagadoAhora;
+  }
+  return { aplicado: monto - restante, pagos };
 }
 
 export function resumirTarjeta(items, estadoDe, pagadoDe) {

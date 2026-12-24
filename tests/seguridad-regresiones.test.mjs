@@ -144,7 +144,8 @@ test("pago, abono, deshacer y borrar operan sobre el saldo de su tarjeta", async
     registrarPagoCompra, deshacerPagoCompra, importeCuota, proximaCuotaNumero, ultimaCuotaPagadaNumero,
     recalcItem: recalcularCompra, hasPlanExplicito: () => false, showModal: async () => 25, renderTabla() {}
   });
-  vm.runInContext(["solicitarAbono", "pagarCuota", "deshacerCuota", "borrarSaldo"].map(n => funcion(n, true)).join("\n") +
+  vm.runInContext(funcion("registrarMovimientoCuota") + "\n" +
+    ["solicitarAbono", "pagarCuota", "deshacerCuota", "borrarSaldo"].map(n => funcion(n, true)).join("\n") +
     "\nObject.assign(globalThis, { pagarCuota, deshacerCuota, borrarSaldo });", contexto);
   await contexto.pagarCuota(0);
   assert.deepEqual(contexto.saldos, { yo: { A: 50 }, Miguel: { A: 25 } });
